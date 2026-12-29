@@ -1,0 +1,4 @@
+file,well_id,split
+alpha.las,SYNTHETIC-A,train
+alpha-test.csv,SYNTHETIC-A,test
+bravo.csv,SYNTHETIC-B,validation

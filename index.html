@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>WellLog Unit Check</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f6f2;color:#142e34;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+main,nav{max-width:1080px;margin:auto;padding:0 28px}
+nav,.row,.brand,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav{height:72px;border-bottom:1px solid #d8ded7}
+.brand{font-size:17px;font-weight:700;letter-spacing:-.4px}
+svg{width:28px;height:32px}
+button{font:inherit;font-weight:600;border:1px solid #bdccc7;border-radius:7px;padding:8px 16px;background:white;color:#154b4a;cursor:pointer}
+button:hover{background:#ecf4f0}button.primary{background:#00685c;border-color:#00685c;color:white}
+button.primary:hover{background:#004f46}
+button:disabled{opacity:.55;cursor:wait}
+h1{font-size:clamp(26px,4vw,39px);line-height:1.3;letter-spacing:-1px;margin:0 0 12px}
+h2{font-size:19px;margin:0}
+p{margin:6px 0;color:#50686a}
+.hero{padding:34px 0 24px}
+small,.kicker{font:600 12px/1.6 ui-monospace,monospace;color:#137162;letter-spacing:.7px}
+#drop{border:1.5px dashed #78a098;padding:22px;background:#e8f3ed;border-radius:12px}
+#drop.over{background:#d3e9db}#drop p{font-size:13px;margin:0}
+#report{margin:25px 0 12px}
+.panel{border:1px solid #d9e1de;border-radius:12px;background:white;overflow:hidden;margin:16px 0}
+.head{padding:17px 20px}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
+th,td{padding:9px 20px;border-top:1px solid #e9edea;font-size:14px}
+th{background:#f6f8f6;color:#486363;font-size:13px;font-weight:600}
+td:first-child{font-weight:600}
+.warn{color:#97450a;background:#fff4e4}
+.note{padding:10px 20px;font-size:14px;border-top:1px solid #f0e9de;overflow-wrap:anywhere}
+.ok{color:#00685c;background:#eff8f2}
+footer{font-size:13px;color:#597072;margin:24px 0 50px}
+#status{margin-top:12px;color:#55696b;font-size:14px}
+code{font-size:14px}
+@media(max-width:640px){main,nav{padding:0 14px}button{padding:8px 11px;font-size:14px}.hero{padding:22px 0 14px}.head,#drop{padding:14px}th,td{padding:8px 12px}h2{font-size:17px}}
+@media print{button,#drop,nav button{display:none}.scroll{overflow:visible}main{padding:0}.panel{break-inside:avoid}td,th{padding:4px}}
+.tracks{display:block;width:100%;min-width:680px;height:auto;max-height:465px}
+select{font:inherit;color:#124345;padding:7px 10px;border:1px solid #bfd1d4;border-radius:6px;max-width:100%}
+.alert{border-left:4px solid #ae5320}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#385560;overflow:hidden;border-radius:10px;margin:2px 0 22px}
+.metrics div{background:#133540;padding:13px 20px;color:#c5d9db;font-size:13px}
+.metrics b{display:block;color:white;font:600 27px/1.3 ui-monospace,monospace}
+.metrics div:last-child b{color:#ffca86}
+.panel h2{overflow-wrap:anywhere}
+@media(max-width:650px){.metrics{grid-template-columns:1fr 1fr}.metrics div{padding:10px 14px}.tracks{min-width:620px}}
+@media print{.metrics div,.metrics b,.metrics div:last-child b{color:black;background:white}.tracks{min-width:0}}
+</style>
+<nav><div class="brand"><svg viewBox="0 0 30 34" aria-hidden="true"><rect x="0" y="0" width="30" height="34" rx="6" fill="#00685c"/><path d="M6 5v24M24 5v24M13 4l6 6-8 5 7 3-4 5 5 7" fill="none" stroke="white" stroke-width="1.8"/></svg>WellLog Unit Check</div><button id="lang">English</button></nav>
+<main>
+<div class="hero"><div class="kicker">WELL LOG QC　 /　 PRE-MODELING</div><h1 id="title"></h1><p id="sub"></p></div>
+<div id="drop" class="row"><div><b id="hint"></b><p id="formats"></p></div><div class="actions"><input type="file" id="files" accept=".las,.csv" multiple hidden><button class="primary" id="pick"></button><button id="demo"></button><button id="fold"></button></div></div>
+<div role="status" id="status"></div><div id="report"></div><footer id="foot"></footer>
+</main>
+<script src="check.js"></script>
+<script src="examples.js"></script>
+<script src="tracks.js"></script>
+<script src="ui.js"></script>
+</html>

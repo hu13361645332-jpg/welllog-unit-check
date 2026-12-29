@@ -1,0 +1,11 @@
+/welllog-offline.html
+/private/
+/reports/
+*.las
+*.LAS
+*.csv
+*.CSV
+*.json
+!examples/*.las
+!examples/*.csv
+.DS_Store

@@ -1,0 +1,37 @@
+~Version Information
+ VERS. 2.0 : LAS version
+ WRAP. NO : One physical line per record
+~Well Information
+ STRT.M 1000 : Start
+ STOP.M 1010 : Stop
+ STEP.M 0.5 : Step
+ NULL. -999 : Missing
+ WELL. SYNTHETIC-A : Generated data
+~Curve Information
+ DEPT.M : Depth
+ NPHI.V/V : Neutron porosity
+ DT.US/FT : Sonic transit time
+ CALI.IN : Caliper
+ GR.API : Gamma ray
+~ASCII
+1000 0.200 82.0 8.73 73
+1000.5 0.197 83.0 8.73 80
+1001 0.189 83.9 8.71 86
+1001.5 0.177 84.7 8.70 88
+1002 0.162 85.4 8.67 87
+1002.5 0.145 85.8 8.64 82
+1003 0.129 86.0 8.61 75
+1003.5 0.115 85.9 8.58 68
+1004 0.106 85.6 8.55 62
+1004.5 0.101 85.1 8.52 58
+1005 0.101 84.4 8.50 59
+1005.5 0.107 83.5 8.48 62
+1006 0.117 82.6 8.47 69
+1006.5 0.131 81.6 8.47 76
+1007 0.148 80.6 8.48 83
+1007.5 0.164 79.7 8.49 87
+1008 0.179 79.0 8.52 88
+1008.5 0.191 78.4 8.54 85
+1009 0.198 78.1 8.57 79
+1009.5 0.200 78.0 8.60 72
+1010 0.196 78.2 8.64 65

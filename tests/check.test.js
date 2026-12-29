@@ -1,0 +1,88 @@
+"use strict";
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const {spawnSync}=require("node:child_process");
+const {inspect,audit}=require("../check.js");
+const root=path.join(__dirname,"..");
+const demo=["alpha.las","bravo.csv"].map(name=>({name,text:fs.readFileSync(path.join(root,"examples",name),"utf8")}));
+const one=s=>inspect("input",s);
+const codes=s=>one(s).issues.map(i=>i.code);
+test("demo has three unit families and source line numbers",()=>{
+  const r=audit(demo);
+  assert.deepEqual(r.errors,[]);
+  assert.deepEqual(r.logs.map(l=>l.rows),[21,20]);
+  assert.deepEqual(r.logs[0].issues,[]);
+  assert.deepEqual(r.conflicts.map(c=>c.kind),["CNL","AC","CAL"]);
+  assert.deepEqual(r.logs[1].issues.map(i=>i.lines),[[6,7],[13],[8,14]]);
+  assert.equal(r.conflicts[0].members[1].factor,.01);
+  assert.equal(r.conflicts[1].members[0].factor,1/.3048);
+  assert.equal(r.conflicts[2].members[0].factor,25.4);
+});
+test("LAS NULL, negative values and STEP",()=>{
+  const r=one(demo[0].text.replace("0.200","-999").replace("0.197","-0.02"));
+  assert.equal(r.curves[1].missing,1);
+  assert.equal(r.curves[1].min,-.02);
+  assert.equal(r.stepSource,"LAS");
+});
+test("mislabeled wrapping and unsupported versions are rejected",()=>{
+  for(const s of ["WRAP. YES","VERS. 3.0"]){
+    const t=demo[0].text.replace(s.startsWith("WRAP")?"WRAP. NO":"VERS. 2.0",s);
+    assert.throws(()=>one(t),/LAS_VERSION_WRAP|LAS_WRAPPED_DEPTH/);
+  }
+});
+test("quoted headers, BOM and decimal exponents",()=>{
+  const r=one('\uFEFF"Depth (ft)","DT[µs/ft]","GR, extra"\r\n1,7.2e1,0\r\n2,90,12');
+  assert.equal(r.curves[0].factor,.3048);
+  assert.equal(r.curves[1].unit,"us/ft");
+  assert.equal(r.curves[1].min,72);
+});
+test("descending depth is valid",()=>assert.deepEqual(codes("MD[m]\n5\n4\n3\n2"),[]));
+test("reversal and duplicate are independent",()=>assert.deepEqual(codes("MD[m]\n1\n2\n3\n2\n4"),["DUPLICATE_DEPTH","DEPTH_REVERSED","DEPTH_GAP"]));
+test("unknown units stay unknown",()=>{
+  const r=one("DEPT[m],CAL,CNL[x]\n1,8,22\n2,9,20");
+  assert.deepEqual(r.issues.map(i=>i.code),["UNIT_UNKNOWN","UNIT_UNKNOWN"]);
+  assert.equal(r.curves[1].factor,null);
+});
+test("non-numeric values are separate from null values",()=>{
+  const r=one("DEPT[m],CNL[%]\n1,NA\n2,-999.25\n3,1foo\n4,0");
+  assert.equal(r.curves[1].missing,2);
+  assert.equal(r.curves[1].invalid,1);
+  assert.equal(r.curves[1].min,0);
+});
+test("failed file does not suppress valid results",()=>{
+  const r=audit([{name:"bad",text:"x,y\n1"},demo[0]]);
+  assert.equal(r.logs.length,1);
+  assert.equal(r.errors[0].error,"ROW_WIDTH @2");
+});
+test("reject ambiguous headers and malformed input",()=>{
+  for(const [s,err] of [["a\n1",/DEPTH_COLUMN/],["MD,MD\n1,2",/COLUMN_NAMES/],["MD,DEPT\n1,2",/DEPTH_COLUMN/],['"MD\n1',/CSV_QUOTE/],["",/NO_DATA/]])assert.throws(()=>one(s),err);
+});
+test("null depths leave no calculable step",()=>{
+  const r=one("MD[m]\nNA\nNULL");
+  assert.equal(r.step,null);
+  assert.equal(r.curves[0].max,null);
+  assert.equal(r.issues.at(-1).code,"DEPTH_INSUFFICIENT");
+});
+test("equivalent spellings do not conflict",()=>{
+  const r=audit(["DEPTH[feet],AC[μs/m]","MD[ft],DTC[us/m]"].map(name=>({name,text:name+"\n1,30\n2,35"})));
+  assert.equal(r.logs.length,2);
+  assert.deepEqual(r.conflicts,[]);
+});
+test("CLI exits cleanly, reports strict findings and preserves readable input",()=>{
+  const cli=(...args)=>spawnSync(process.execPath,["cli.js",...args],{cwd:root,encoding:"utf8"});
+  assert.equal(cli("--strict","examples/alpha.las").status,0);
+  assert.equal(cli("--strict","examples/bravo.csv").status,1);
+  const r=cli("examples/alpha.las","missing.las");
+  assert.equal(r.status,2);
+  assert.equal(JSON.parse(r.stdout).logs.length,1);
+});
+test("wrapped LAS 1.2 tracks physical record starts and fails on truncation",()=>{
+  const s="~V\nVERS. 1.2\nWRAP. YES\n~C\nDEPT.M\nCAL.IN\nDT.US/FT\n~A\n1\n8 72\n2\n-999.25\n68";
+  const log=one(s);
+  assert.equal(log.format,"LAS 1.2");
+  assert.equal(log.rows,2);
+  assert.deepEqual(log.issues[0].lines,[11]);
+  assert.throws(()=>one(s.slice(0,-3)),/ROW_WIDTH/);
+});

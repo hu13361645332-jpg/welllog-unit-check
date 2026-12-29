@@ -1,0 +1,32 @@
+# Validation and limits · v0.1.0
+
+## Reproduce the checks
+
+Run `node --test` from the project root. Tests cover numeric input, missing values, units, wrapped records, split manifests, CLI exit codes and offline HTML behavior with a simulated DOM. Browser rendering and print dialogs need separate manual testing.
+
+For an independent parser smoke test, download the **lasio 0.34 source distribution** from [PyPI](https://pypi.org/project/lasio/0.34/#files) outside the project. With Python 3.7+ and Node 22+ installed, run the following.
+
+```sh
+python docs/check-fixtures.py /path/to/lasio-0.34.tar.gz
+```
+
+The script verifies the archive digest, reads regular files ending in .las in memory and processes each separately. It runs no code from the archive. Third-party fixtures are excluded from this repository.
+
+| Original archive subset | Parsed | Examined |
+|---|---:|---:|
+| LAS 1.2 standard examples | 5 | 5 |
+| LAS 2.0 standard examples indexed by depth | 3 | 3 |
+| LAS 2.0 standard example indexed by time | 0 | 1 |
+| LAS 3.0 standard examples | 0 | 2 |
+| All .las files including the rows above and test fixtures | 80 | 144 |
+
+The full run returned 30 NO_DATA, 10 LAS_VERSION_WRAP, 9 ROW_WIDTH, 6 COLUMN_NAMES, 5 LAS_CURVE and 4 DEPTH_COLUMN errors. These are the first parser errors, not independently classified causes. The archive contains unsupported and edge-case inputs. “Parsed” means the parser produced a report. No comparison of all decoded values with a reference implementation was made. These counts describe compatibility only.
+
+## Interpretation
+
+- Use the header scaling factors only after establishing that two curves measure the same quantity on a compatible basis. PU is interpreted as percentage points. No imputation or unit rewriting is performed.
+- Empty cells, NA, N/A, NULL and NaN are missing. The numeric sentinel is LAS NULL when specified, otherwise −999.25. Other non-numeric values are counted separately.
+- A nonzero LAS STEP sets spacing and direction. Otherwise use the median absolute nonzero delta and the majority direction, breaking ties by the first delta. Forward jumps larger than 1.5 times the spacing are flagged. Irregular sampling can produce warnings. Exact repeated depths are flagged across the whole file.
+- Findings store up to five physical line numbers, using the start line for a wrapped record. Plotting uses the first five supported nonempty tracks and retains first, last and extreme points within contiguous depth pixel bins.
+- The split audit uses manifest IDs, without matching aliases from headers. Shared depth counts intersect sets of depths in metres rounded to integer millimetres. Unknown depth units or absent depth values yield null. Input depths must use comparable datums. A match is a review signal. It cannot establish identical observations or quantify model bias.
+- LAS 3.0, time-indexed logs, multiple data sections, multiline CSV fields and mixed-well rows are outside scope. The parser holds one or more inputs in memory.

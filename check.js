@@ -183,7 +183,8 @@ const WellLog = (() => {
   // A manifest makes group assignment explicit, even when LAS names differ.
   function checkSplit(input,logs) {
     const lines=input.text.replace(/^\uFEFF/,"").split(/\r\n?|\n/);
-    if (csvRow(lines[0],1).join(",").toUpperCase()!=="FILE,WELL_ID,SPLIT") throw Error("SPLIT_HEADER");
+    const header=csvRow(lines[0],1).map(v=>v.toUpperCase());
+    if (header.length!==3 || ["FILE","WELL_ID","SPLIT"].some((v,i)=>v!==header[i])) throw Error("SPLIT_HEADER");
     const groups=new Map(), seen=new Set(), assignments=[], findings=[];
     for (let i=1;i<lines.length;i++) {
       if(!lines[i].trim())continue;

@@ -39,7 +39,8 @@ function render() {
     LAS_VERSION_WRAP:tr("需要 VERS 1.2 或 2.0 及 WRAP 声明","Requires LAS 1.2 or 2.0 and WRAP"),
     NO_DATA:tr("未读到数据行","No data rows"),
     TOO_LARGE:tr("总大小超过 10 MiB，请拆分检查或用命令行","Over 10 MiB. Split the batch or use the CLI."),
-    READ_ERROR:tr("无法读取文件","Could not read file")
+    READ_ERROR:tr("无法读取文件","Could not read file"),
+    INVALID_UTF8:tr("无效 UTF-8，请重新导出为 UTF-8 LAS 或逗号分隔 CSV","Invalid UTF-8. Re-export as UTF-8 LAS or comma-separated CSV.")
   };
   for(const e of errors) out+='<div class="note warn">'+esc(e.name)+" · "+esc(why[e.error.split(" ")[0]]||tr("无法解析","Cannot parse"))+" ("+esc(e.error)+')</div>';
   if(logs.length) {
@@ -101,8 +102,11 @@ async function load(files) {
     else {
       const input=[], errors=[];
       for(const f of files) {
-        try { input.push({name:f.name,text:await f.text()}); }
-        catch { errors.push({name:f.name,error:"READ_ERROR"}); }
+        let bytes;
+        try { bytes=await f.arrayBuffer(); }
+        catch { errors.push({name:f.name,error:"READ_ERROR"}); continue; }
+        try { input.push({name:f.name,text:new TextDecoder("utf-8",{fatal:true}).decode(bytes)}); }
+        catch { errors.push({name:f.name,error:"INVALID_UTF8"}); }
       }
       data=WellLog.audit(input,true);
       data.errors.push(...errors);

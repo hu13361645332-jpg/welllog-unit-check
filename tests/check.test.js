@@ -96,6 +96,33 @@ test("CLI rejects malformed UTF-8 bytes and withholds split clearance",t=>{
   assert.equal(r.split,null);
   assert.ok(r.errors.some(e=>e.name==="bad.csv"&&e.error==="INVALID_UTF8"));
 });
+test("LAS requires depth as the first index curve, unlike CSV",()=>{
+  const header=wrap=>"~V\nVERS. 2.0\nWRAP. "+wrap+"\n~W\nSTRT.S 0\nSTOP.S 2\nSTEP.S 1\n~C\nTIME.S\nDEPT.M\nGR.API\n~A\n";
+  assert.throws(()=>one(header("NO")+"0 1000 40\n1 1000.5 41\n2 1001 42"),/DEPTH_COLUMN/);
+  assert.throws(()=>one(header("YES")+"0\n1000 40\n1\n1000.5 41"),/DEPTH_COLUMN/);
+  const ordinary=one("GR[API],MD[m]\n40,1000\n41,1000.5");
+  assert.equal(ordinary.step,.5);
+  assert.equal(ordinary.curves[1].kind,"DEPTH");
+});
+test("LAS single-letter feet units share depth bins with metre CSV",()=>{
+  const las=unit=>"~V\nVERS. 2.0\nWRAP. NO\n~W\nSTRT."+unit+" 1000\nSTOP."+unit+" 1001\nSTEP."+unit+" 1\n~C\nDEPT."+unit+"\nGR.API\n~A\n1000 40\n1001 41";
+  const inputs=unit=>[
+    {name:"feet.las",text:las(unit)},
+    {name:"meter.csv",text:"MD[m],GR[API]\n304.8,40\n305.1048,41"},
+    {name:"fold.split.csv",text:"file,well_id,split\nfeet.las,SYNTH,train\nmeter.csv,SYNTH,test"}
+  ];
+  for(const unit of ["F","FT"]){
+    const r=audit(inputs(unit));
+    assert.deepEqual(r.errors,[]);
+    assert.equal(r.logs[0].curves[0].unit,"ft");
+    assert.equal(r.logs[0].curves[0].factor,.3048);
+    assert.ok(!r.logs[0].issues.some(i=>i.code==="UNIT_UNKNOWN"));
+    assert.equal(r.split.findings[0].sharedDepths,2);
+  }
+  const unknown=audit(inputs("X"));
+  assert.ok(unknown.logs[0].issues.some(i=>i.code==="UNIT_UNKNOWN"));
+  assert.equal(unknown.split.findings[0].sharedDepths,null);
+});
 test("wrapped LAS 1.2 tracks physical record starts and fails on truncation",()=>{
   const s="~V\nVERS. 1.2\nWRAP. YES\n~C\nDEPT.M\nCAL.IN\nDT.US/FT\n~A\n1\n8 72\n2\n-999.25\n68";
   const log=one(s);

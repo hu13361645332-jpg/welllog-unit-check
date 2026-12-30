@@ -10,7 +10,7 @@ const WellLog = (() => {
   };
   // Multiply by factor to express in the reference unit, for comparison only.
   const units = {
-    DEPTH: [["m", 1, "m meter meters metre metres"], ["ft", .3048, "ft feet foot"]],
+    DEPTH: [["m", 1, "m meter meters metre metres"], ["ft", .3048, "ft f feet foot"]],
     CNL: [["v/v", 1, "v/v fraction frac dec"], ["%", .01, "% percent pct pu p.u."]],
     AC: [["us/m", 1, "us/m usec/m us/meter"], ["us/ft", 1/.3048, "us/ft usec/ft us/f"]],
     CAL: [["mm", 1, "mm"], ["in", 25.4, 'in inch inches "'], ["cm", 10, "cm"]]
@@ -75,7 +75,7 @@ const WellLog = (() => {
           section = line[1]?.toUpperCase();
           if (section === "A") {
             if(!/^(?:1\.20*|2(?:\.0+)?)$/.test(version)||!["YES","NO"].includes(wrap))throw Error("LAS_VERSION_WRAP");
-            if(wrap==="YES"&&columns[0]?.kind!=="DEPTH")throw Error("DEPTH_COLUMN");
+            if(columns[0]?.kind!=="DEPTH")throw Error("DEPTH_COLUMN");
             ascii=true;
           }
           continue;

@@ -78,6 +78,24 @@ test("CLI exits cleanly, reports strict findings and preserves readable input",(
   assert.equal(r.status,2);
   assert.equal(JSON.parse(r.stdout).logs.length,1);
 });
+test("CLI rejects malformed UTF-8 bytes and withholds split clearance",t=>{
+  const dir=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"welllog-utf8-"));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const valid=path.join(dir,"good.csv"),bad=path.join(dir,"bad.csv"),manifest=path.join(dir,"fold.split.csv");
+  fs.writeFileSync(valid,"\uFEFFMD[m],自然伽马\n1000,12\n1000.5,13");
+  fs.writeFileSync(bad,Buffer.concat([Buffer.from("MD[m],"),Buffer.from([0xff]),Buffer.from("\n1000,12\n1000.5,13")]));
+  fs.writeFileSync(manifest,"file,well_id,split\ngood.csv,SYNTH,train\nbad.csv,SYNTH,test");
+  const cli=(...args)=>spawnSync(process.execPath,["cli.js",...args],{cwd:root,encoding:"utf8"});
+  const single=cli(valid);
+  assert.equal(single.status,0);
+  assert.equal(JSON.parse(single.stdout).logs[0].curves[1].name,"自然伽马");
+  const mixed=cli(valid,bad,manifest);
+  assert.equal(mixed.status,2);
+  const r=JSON.parse(mixed.stdout);
+  assert.equal(r.logs.length,1);
+  assert.equal(r.split,null);
+  assert.ok(r.errors.some(e=>e.name==="bad.csv"&&e.error==="INVALID_UTF8"));
+});
 test("wrapped LAS 1.2 tracks physical record starts and fails on truncation",()=>{
   const s="~V\nVERS. 1.2\nWRAP. YES\n~C\nDEPT.M\nCAL.IN\nDT.US/FT\n~A\n1\n8 72\n2\n-999.25\n68";
   const log=one(s);

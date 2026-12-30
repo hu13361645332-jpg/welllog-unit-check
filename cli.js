@@ -11,8 +11,11 @@ if (!args.length || args.includes("--help")) {
   const files = [], errors = [];
   for (const file of args.filter(s=>s!=="--strict")) {
     const name=path.basename(file);
-    try { files.push({name,text:fs.readFileSync(file,"utf8")}); }
-    catch (e) { errors.push({name,error:e.code}); }
+    let bytes;
+    try { bytes=fs.readFileSync(file); }
+    catch (e) { errors.push({name,error:e.code||"READ_ERROR"}); continue; }
+    try { files.push({name,text:new TextDecoder("utf-8",{fatal:true}).decode(bytes)}); }
+    catch { errors.push({name,error:"INVALID_UTF8"}); }
   }
   const report=audit(files);
   report.errors.push(...errors);

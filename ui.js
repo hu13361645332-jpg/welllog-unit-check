@@ -35,7 +35,7 @@ function render() {
     SPLIT_FILE:tr("清单中的文件名不存在或重复","Missing or duplicate file name"),
     SPLIT_HEADER:tr("清单列名应为 file,well_id,split","Expected file,well_id,split"),
     ROW_WIDTH:tr("数据列数与表头不符","Column count mismatch"),
-    DEPTH_COLUMN:tr("需要且只能有一个 DEPT、DEPTH 或 MD 列","Expected exactly one DEPT, DEPTH or MD"),
+    DEPTH_COLUMN:tr("需要且只能有一个 DEPT、DEPTH 或 MD 列；LAS 第一列必须为深度","Expected exactly one DEPT, DEPTH or MD; LAS must have depth as its first curve"),
     LAS_VERSION_WRAP:tr("需要 VERS 1.2 或 2.0 及 WRAP 声明","Requires LAS 1.2 or 2.0 and WRAP"),
     NO_DATA:tr("未读到数据行","No data rows"),
     TOO_LARGE:tr("总大小超过 10 MiB，请拆分检查或用命令行","Over 10 MiB. Split the batch or use the CLI."),

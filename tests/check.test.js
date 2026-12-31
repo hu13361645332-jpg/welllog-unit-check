@@ -131,3 +131,23 @@ test("wrapped LAS 1.2 tracks physical record starts and fails on truncation",()=
   assert.deepEqual(log.issues[0].lines,[11]);
   assert.throws(()=>one(s.slice(0,-3)),/ROW_WIDTH/);
 });
+test("LAS STEP with conflicting known units uses observed spacing and direction",()=>{
+  const las=(step,unit="M",depths=[1000,1000.1524,1000.3048,1000.6096,1000.762])=>"~V\nVERS. 2.0\nWRAP. NO\n~W\nSTRT."+unit+" "+depths[0]+"\nSTOP."+unit+" "+depths.at(-1)+"\nSTEP."+step+"\n~C\nDEPT."+unit+"\nGR.API\n~A\n"+depths.map(d=>d+" 40").join("\n");
+  for(const step of ["FT 0.5","F -0.5","FT 0"]){
+    const r=one(las(step));
+    assert.equal(r.stepSource,"median");
+    assert.ok(Math.abs(r.step-.1524)<1e-9);
+    assert.deepEqual(r.issues.map(i=>[i.code,i.lines]),[["STEP_UNIT_MISMATCH",[7]],["DEPTH_GAP",[15]]]);
+  }
+  for(const step of ["M 0.1524","M 0"]){
+    const r=one(las(step));
+    assert.deepEqual(r.issues.map(i=>i.code),["DEPTH_GAP"]);
+    assert.equal(r.stepSource,step==="M 0"?"median":"LAS");
+  }
+  const descending=one(las("M -0.5","M",[1001,1000.5,1000]));
+  assert.equal(descending.stepSource,"LAS");
+  assert.deepEqual(descending.issues,[]);
+  const alias=one(las("F 0.5","FT",[1000,1000.5,1001]));
+  assert.equal(alias.stepSource,"LAS");
+  assert.deepEqual(alias.issues,[]);
+});

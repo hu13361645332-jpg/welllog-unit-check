@@ -1,4 +1,5 @@
 "use strict";
+const BUILD_RELEASE=null; // Stamped only by an explicit release build.
 const el = id => document.getElementById(id);
 let zh = navigator.language.toLowerCase().startsWith("zh");
 let data, sample=true, busy=false, active=0;
@@ -18,7 +19,7 @@ function render() {
     hint:tr("拖入一份或多份测井文件","Drop one or more well logs here"),
     formats:tr("LAS 1.2 / 2.0 或 CSV · 每批合计最多 10 MiB","LAS 1.2 / 2.0 or CSV · up to 10 MiB per batch"),
     pick:tr("选择文件","Choose files"),demo:tr("双井示例","Two wells"),fold:tr("划分示例","Split demo"),
-    foot:tr("单位来自表头，实际含义须对照原始资料核实。工具只读，不改写数据。报告可能包含文件名、井号和数值范围，分享前请脱敏。","Units are read from headers. Verify them against the source. No data is modified. Redact file names, well IDs and ranges before sharing reports.")+" · v0.1.0"
+    foot:tr("单位来自表头，实际含义须对照原始资料核实。工具只读，不改写数据。报告可能包含文件名、井号和数值范围，分享前请脱敏。","Units are read from headers. Verify them against the source. No data is modified. Redact file names, well IDs and ranges before sharing reports.")+" · "+(BUILD_RELEASE?tr("离线发行版 ","Offline release ")+BUILD_RELEASE:tr("源代码构建（非冻结发行版）","Source checkout (not a frozen release)"))
   };
   for(const [k,v] of Object.entries(texts)) el(k).textContent=v;
   el("status").textContent=busy?tr("正在检查…","Checking…"):sample?tr("当前为合成数据演示。选择文件可替换全部示例。","Synthetic demo. Choose files to replace all examples."):tr("当前显示所选文件的检查结果。","Showing results for the selected files.");

@@ -5,12 +5,13 @@ const fs=require("node:fs");
 const vm=require("node:vm");
 const path=require("node:path");
 const os=require("node:os");
-const {execFileSync}=require("node:child_process");
-test("single-file build, simulated DOM: demo, language, local files, export, size limit",async t=>{
+const {execFileSync,spawnSync}=require("node:child_process");
+const release="v"+require("../check.js").audit([]).version;
+for(const stamp of [null,release])test("single-file "+(stamp?"release":"source")+" build, simulated DOM: demo, language, local files, export, size limit",async t=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),"welllog-test-"));
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
   const file=path.join(dir,"offline.html");
-  execFileSync(process.execPath,[path.resolve(__dirname,"../build.js"),file]);
+  execFileSync(process.execPath,[path.resolve(__dirname,"../build.js"),file,...(stamp?["--release",stamp]:[])]);
   const html=fs.readFileSync(file,"utf8");
   assert.doesNotMatch(html.replaceAll('http://www.w3.org/2000/svg',''),/<script src|https?:\/\//i);
   const ids=Object.fromEntries([...html.matchAll(/ id="(\w+)"/g)].map(m=>[m[1],{}]));
@@ -27,18 +28,23 @@ test("single-file build, simulated DOM: demo, language, local files, export, siz
   assert.equal(scripts.length,4);
   for(const s of scripts)vm.runInContext(s[1],context);
   assert.match(ids.report.innerHTML,/3 组单位差异/);
+  assert.ok(ids.foot.textContent.endsWith(stamp?"离线发行版 "+stamp:"源代码构建（非冻结发行版）"));
   assert.match(ids.tracks.innerHTML,/<svg/);
   ids.fold.onclick();
   assert.match(ids.report.innerHTML,/SYNTHETIC-A/);
   ids.lang.onclick();
   assert.match(ids.report.innerHTML,/3 unit differences/);
+  assert.ok(ids.foot.textContent.endsWith(stamp?"Offline release "+stamp:"Source checkout (not a frozen release)"));
   const browserFile=(name,bytes)=>({name,size:bytes.length,arrayBuffer:async()=>Uint8Array.from(bytes).buffer,text:async()=>Buffer.from(bytes).toString("utf8")});
   await context.load([browserFile("<x>.csv",Buffer.from("MD[m],NPHI[%]\n1,23\n2,19"))]);
   assert.match(ids.report.innerHTML,/&lt;x&gt;/);
   assert.doesNotMatch(ids.report.innerHTML,/<x>/);
   ids.save.onclick();
   assert.ok(clicked);
-  assert.equal(JSON.parse(await blob.text()).logs[0].curves[1].min,19);
+  const exported=JSON.parse(await blob.text());
+  assert.equal(exported.logs[0].curves[1].min,19);
+  assert.deepEqual(Object.keys(exported),["version","logs","errors","conflicts","split"]);
+  assert.equal("v"+exported.version,release);
   const valid=browserFile("good.csv",Buffer.from("\uFEFFMD[m],自然伽马\n1000,12\n1000.5,13"));
   const bad=browserFile("bad.csv",Buffer.concat([Buffer.from("MD[m],"),Buffer.from([0xff]),Buffer.from("\n1000,12\n1000.5,13")]));
   const manifest=browserFile("fold.split.csv",Buffer.from("file,well_id,split\ngood.csv,SYNTH,train\nbad.csv,SYNTH,test"));
@@ -77,4 +83,16 @@ test("single-file build, simulated DOM: demo, language, local files, export, siz
   assert.match(ids.report.innerHTML,/READ_ERROR/);
   await context.load([{name:"big.csv",size:11*1024*1024}]);
   assert.match(ids.report.innerHTML,/TOO_LARGE/);
+});
+
+test("build rejects an invalid or mismatched release label before writing output",t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"welllog-bad-stamp-"));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const file=path.join(dir,"offline.html");
+  for(const stamp of ["v999.999.999","<script>"]){
+    const result=spawnSync(process.execPath,[path.resolve(__dirname,"../build.js"),file,"--release",stamp],{encoding:"utf8"});
+    assert.notEqual(result.status,0);
+    assert.match(result.stderr,/Release label must match the report version/);
+    assert.equal(fs.existsSync(file),false);
+  }
 });

@@ -151,3 +151,22 @@ test("LAS STEP with conflicting known units uses observed spacing and direction"
   assert.equal(alias.stepSource,"LAS");
   assert.deepEqual(alias.issues,[]);
 });
+test("LAS 2.0 boundary declarations are compared in physical file order",()=>{
+  const las=(headers,values,wrap="NO",unit="M")=>"~V\nVERS. 2.0\nWRAP. "+wrap+"\n~W\n"+headers.join("\n")+"\n~C\nDEPT."+unit+"\nGR.API\n~A\n"+values.map(d=>d+(wrap==="YES"?"\n":" ")+"40").join("\n");
+  const h=["STRT.M 1000","STOP.M 1004","STEP.M 1"];
+  const boundary=r=>r.issues.filter(i=>/^(STRT|STOP)_DEPTH_MISMATCH$/.test(i.code));
+  const trailing=one(las(h,[1000,1001,1002,1003]));
+  assert.deepEqual(trailing.issues,[{code:"STOP_DEPTH_MISMATCH",curve:"DEPT",count:1,lines:[6],declared:1004,observed:1003,unit:"m",recordLine:15}]);
+  const leading=one(las(h,[1001,1002,1003,1004]));
+  assert.deepEqual(leading.issues,[{code:"STRT_DEPTH_MISMATCH",curve:"DEPT",count:1,lines:[5],declared:1000,observed:1001,unit:"m",recordLine:12}]);
+  assert.deepEqual(one(las(h,[1000,1001,1002,1003,1004])).issues,[]);
+  assert.deepEqual(one(las(["STRT.M 1004.000","STOP.M 1e3","STEP.M -1"],[1004,1003,1002,1001,1000])).issues,[]);
+  assert.deepEqual(one(las(["STRT.F 1000.0","STOP.FT 1002","STEP.F 1"],[1000,1001,1002],"NO","FT")).issues,[]);
+  const wrapped=one(las(h,[1000,1001,1002,1003],"YES"));
+  assert.equal(boundary(wrapped)[0].recordLine,18);
+  for(const headers of [["STEP.M 1"],["STRT.FT 999","STOP.X 1004","STEP.M 1"],["STRT.M 999","STRT.M","STOP.M 1004","STOP.M 1005","STEP.M 1"],["STRT.M bogus","STOP.M 1e999","STEP.M 1"]])
+    assert.deepEqual(boundary(one(las(headers,[1000,1001,1002,1003]))),[]);
+  assert.deepEqual(boundary(one(las(h,["NA",1001,1002,-999.25]))),[]);
+  assert.deepEqual(boundary(one(las(h,[1000,1001,1002,1003],"NO","X"))),[]);
+  assert.deepEqual(boundary(one(las(h,[1000,1001,1002,1003]).replace("VERS. 2.0","VERS. 1.2"))),[]);
+});

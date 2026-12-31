@@ -1,12 +1,12 @@
 # WellLog Unit Check
 
-**[Try online now](https://hu13361645332-jpg.github.io/welllog-unit-check/)** · No upload: files are processed locally in your browser.
+**[Try online now](https://hu13361645332-jpg.github.io/welllog-unit-check/)** · **[Download offline HTML](https://github.com/hu13361645332-jpg/welllog-unit-check/releases/latest/download/WellLog-Unit-Check.html)** · No upload: files are processed locally in your browser.
 
 [中文指南](README.zh-CN.md) · [Validation notes](docs/validation.md) · [Contributing](CONTRIBUTING.md)
 
 **Check units and well splits before training a lithology model.** One team exports neutron porosity as 0.18 and another as 18. Renaming both columns to CNL makes them look compatible. This offline tool flags the conflicting headers and shows the reference factor before you merge them.
 
-Open **index.html** in a current browser after extracting the repository. No account, server, package installation or network connection is needed. The interface supports English and Chinese.
+Open the downloaded HTML directly in a current browser, or open **index.html** after extracting the repository. No account, server, package installation or network connection is needed. The interface supports English and Chinese.
 
 ![Synthetic well B with independent CNL, AC, CAL and GR tracks](docs/tracks.svg)
 

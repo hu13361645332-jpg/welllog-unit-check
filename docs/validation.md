@@ -1,4 +1,4 @@
-# Validation and limits · v0.1.0
+# Validation and limits · v0.1.1
 
 ## Reproduce the checks
 
@@ -11,6 +11,8 @@ python docs/check-fixtures.py /path/to/lasio-0.34.tar.gz
 ```
 
 The script verifies the archive digest, reads regular files ending in .las in memory and processes each separately. It runs no code from the archive. Third-party fixtures are excluded from this repository.
+
+Historical fixture run from v0.1.0 (not a new compatibility claim for v0.1.1):
 
 | Original archive subset | Parsed | Examined |
 |---|---:|---:|
@@ -26,7 +28,7 @@ The full run returned 30 NO_DATA, 10 LAS_VERSION_WRAP, 9 ROW_WIDTH, 6 COLUMN_NAM
 
 - Use the header scaling factors only after establishing that two curves measure the same quantity on a compatible basis. PU is interpreted as percentage points. No imputation or unit rewriting is performed.
 - Empty cells, NA, N/A, NULL and NaN are missing. The numeric sentinel is LAS NULL when specified, otherwise −999.25. Other non-numeric values are counted separately.
-- A nonzero LAS STEP sets spacing and direction. Otherwise use the median absolute nonzero delta and the majority direction, breaking ties by the first delta. Forward jumps larger than 1.5 times the spacing are flagged. Irregular sampling can produce warnings. Exact repeated depths are flagged across the whole file.
+- A nonzero LAS STEP sets spacing and direction unless its recognized unit conflicts with the recognized depth-index unit; conflicts report the STEP header line and discard the declared spacing and direction without modifying the input. Otherwise use the median absolute nonzero delta and the majority direction, breaking ties by the first delta. Forward jumps larger than 1.5 times the spacing are flagged. Irregular sampling can produce warnings. Exact repeated depths are flagged across the whole file.
 - Findings store up to five physical line numbers, using the start line for a wrapped record. Plotting uses the first five supported nonempty tracks and retains first, last and extreme points within contiguous depth pixel bins.
 - The split audit uses manifest IDs, without matching aliases from headers. Shared depth counts intersect sets of depths in metres rounded to integer millimetres. Unknown depth units or absent depth values yield null. Input depths must use comparable datums. A match is a review signal. It cannot establish identical observations or quantify model bias.
 - LAS 3.0, time-indexed logs, multiple data sections, multiline CSV fields and mixed-well rows are outside scope. The parser holds one or more inputs in memory.

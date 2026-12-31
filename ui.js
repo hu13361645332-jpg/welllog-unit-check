@@ -64,6 +64,7 @@ function render() {
   const labels={
     MISSING:tr("缺失值","Missing"),NON_NUMERIC:tr("非数字","Non-numeric"),
     UNIT_UNKNOWN:tr("单位缺失或未识别","Unit missing or unknown"),
+    STEP_UNIT_MISMATCH:tr("STEP 单位与深度单位冲突，已采用观测中位数","STEP unit conflicts with depth unit; using observed median"),
     DUPLICATE_DEPTH:tr("重复深度","Duplicate depth"),DEPTH_GAP:tr("疑似深度缺口","Possible depth gap"),
     DEPTH_REVERSED:tr("深度方向反转","Depth reversal"),DEPTH_INSUFFICIENT:tr("深度点不足","Insufficient depth variation")
   };

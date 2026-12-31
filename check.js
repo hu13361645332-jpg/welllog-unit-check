@@ -56,6 +56,7 @@ const WellLog = (() => {
     const lines = text.replace(/^\uFEFF/, "").split(/\r\n?|\n/);
     const las = lines.find(s => s.trim() && !s.trim().startsWith("#"))?.trim().startsWith("~");
     const columns = [], rows = [];
+    const endpoints = {STRT:[],STOP:[]};
     let pending=null;
     let section = "", nullValue = -999.25, step = null, stepUnit = "", stepLine = null, version = "", wrap = "", ascii = false;
     for (let i=0; i<lines.length; i++) {
@@ -88,6 +89,8 @@ const WellLog = (() => {
         }
         if (section === "V" || section === "W") {
           const m = line.split(":")[0].match(/^(\S+?)\s*\.(\S*)\s+(\S+)/);
+          const endpoint = section === "W" && line.match(/^(STRT|STOP)\s*\./i)?.[1].toUpperCase();
+          if (endpoint) endpoints[endpoint].push({unit:m?.[2] || "",value:m?number(m[3]):null,line:i+1});
           if (m) {
             switch (m[1].toUpperCase()) {
               case "WRAP": wrap = m[3].toUpperCase(); break;
@@ -121,7 +124,7 @@ const WellLog = (() => {
     if (columns.some(c => !c.name) || new Set(columns.map(c=>c.name)).size !== columns.length)
       throw Error("COLUMN_NAMES");
     if (columns.filter(c=>c.kind==="DEPTH").length !== 1) throw Error("DEPTH_COLUMN");
-    return {columns, rows, nullValue, step, stepUnit, stepLine, format:las?(Number(version)===1.2?"LAS 1.2":"LAS 2.0"):"CSV"};
+    return {columns, rows, nullValue, step, stepUnit, stepLine, endpoints, format:las?(Number(version)===1.2?"LAS 1.2":"LAS 2.0"):"CSV"};
   }
   function median(a) {
     if (!a.length) return null;
@@ -130,7 +133,7 @@ const WellLog = (() => {
     return a.length % 2 ? a[i] : a[i-1]/2+a[i]/2;
   }
   function inspect(name, text, plot=false) {
-    const {columns, rows, nullValue, step, stepUnit, stepLine, format} = parse(text);
+    const {columns, rows, nullValue, step, stepUnit, stepLine, endpoints, format} = parse(text);
     const curves = columns.map(c=>({...c, missing:0, invalid:0, min:null, max:null}));
     const issues = [];
     const flag = (code,curve,count=1,lines=[]) => issues.push({code,curve,count,lines:lines.slice(0,5)});
@@ -161,6 +164,17 @@ const WellLog = (() => {
       if (invalid.length) flag("NON_NUMERIC",c.name,invalid.length,invalid);
     });
     const depth = curves.find(c=>c.kind==="DEPTH");
+    if (format === "LAS 2.0" && depth.unit) {
+      for (const [key,row] of [["STRT",rows[0]],["STOP",rows.at(-1)]]) {
+        if (endpoints[key].length !== 1) continue;
+        const {unit,value,line} = endpoints[key][0];
+        const observed = number(row.cells[0]);
+        if (value === null || value === nullValue || observed === null || observed === nullValue || column("DEPTH",unit).unit !== depth.unit) continue;
+        const tolerance = Math.max(1e-8,8*Number.EPSILON*Math.max(Math.abs(value),Math.abs(observed)));
+        if (Math.abs(value-observed)>tolerance)
+          issues.push({code:key+"_DEPTH_MISMATCH",curve:depth.name,count:1,lines:[line],declared:value,observed,unit:depth.unit,recordLine:row.line});
+      }
+    }
     const seen = new Set(), duplicates=[], deltas=[];
     for (let i=0;i<depths.length;i++) {
       const {n,line}=depths[i];

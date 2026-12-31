@@ -1,4 +1,4 @@
-# Validation and limits · v0.1.1
+# Validation and limits
 
 ## Reproduce the checks
 
@@ -7,10 +7,11 @@ Run `node --test` from the project root. Tests cover numeric input, missing valu
 For an independent parser smoke test, download the **lasio 0.34 source distribution** from [PyPI](https://pypi.org/project/lasio/0.34/#files) outside the project. With Python 3.7+ and Node 22+ installed, run the following.
 
 ```sh
-python docs/check-fixtures.py /path/to/lasio-0.34.tar.gz
+python docs/check-fixtures.py /path/to/lasio-0.34.tar.gz --mode cli
+python docs/check-fixtures.py /path/to/lasio-0.34.tar.gz --mode replacement
 ```
 
-The script verifies the archive digest, reads regular files ending in .las in memory and processes each separately. It runs no code from the archive. Third-party fixtures are excluded from this repository.
+The script verifies the archive digest, reads regular files ending in .las and processes each separately. The default CLI mode writes original bytes to a single fixed temporary filename and invokes the actual CLI with `--strict`; exit 0 is accepted without findings, exit 1 is accepted with findings, and exit 2 is rejected. The legacy replacement mode decodes with UTF-8 replacement and calls the text parser directly; it is not an encoding acceptance test. Neither mode extracts archive paths or runs code from the archive. Third-party fixtures are excluded from this repository.
 
 Historical fixture run from v0.1.0 (not a new compatibility claim for v0.1.1):
 
@@ -24,11 +25,29 @@ Historical fixture run from v0.1.0 (not a new compatibility claim for v0.1.1):
 
 The full run returned 30 NO_DATA, 10 LAS_VERSION_WRAP, 9 ROW_WIDTH, 6 COLUMN_NAMES, 5 LAS_CURVE and 4 DEPTH_COLUMN errors. These are the first parser errors, not independently classified causes. The archive contains unsupported and edge-case inputs. “Parsed” means the parser produced a report. No comparison of all decoded values with a reference implementation was made. These counts describe compatibility only.
 
+## Strict-byte compatibility smoke run (2026-12-31)
+
+Reproduced against the frozen v0.1.1 commit `b3cff33` and the post-endpoint-fix commit `61b813a`, using the verified same 144-member source archive and Node 24. This harness can be copied into the respective checkout under `docs/` to reproduce a prior release without changing its code.
+
+| Outcome (files, not rows) | v0.1.1 | Endpoint fix |
+|---|---:|---:|
+| All examined | 144 | 144 |
+| Invalid UTF-8 (rejected before parsing) | 18 | 18 |
+| Decodable | 126 | 126 |
+| Parser rejects among decodable | 50 | 50 |
+| Accepted without findings | 44 | 34 |
+| Accepted with findings | 32 | 42 |
+| Total accepted | 76 | 76 |
+| Legacy replacement-text parsed (separate mode) | 78 | 78 |
+
+Both strict-byte runs report identical rejection counts: 17 NO_DATA, 10 LAS_VERSION_WRAP, 7 DEPTH_COLUMN, 6 COLUMN_NAMES, 5 LAS_CURVE and 5 ROW_WIDTH, excluding the 18 INVALID_UTF8. The standard examples accepted are all five LAS 1.2 and all three depth-indexed LAS 2.0 files, including those with findings. The time-indexed LAS 2.0 and the two LAS 3.0 examples remain outside scope. The endpoint change leaves acceptance counts unchanged but reports findings for 10 more files. These are diagnostic counts, not a measure of measurement accuracy or proof of full LAS conformance. The old 80/144 baseline used replacement decoding and older parser rules; it is not a strict-byte comparison.
+
 ## Interpretation
 
 - Use the header scaling factors only after establishing that two curves measure the same quantity on a compatible basis. PU is interpreted as percentage points. No imputation or unit rewriting is performed.
 - Empty cells, NA, N/A, NULL and NaN are missing. The numeric sentinel is LAS NULL when specified, otherwise −999.25. Other non-numeric values are counted separately.
 - A nonzero LAS STEP sets spacing and direction unless its recognized unit conflicts with the recognized depth-index unit; conflicts report the STEP header line and discard the declared spacing and direction without modifying the input. Otherwise use the median absolute nonzero delta and the majority direction, breaking ties by the first delta. Forward jumps larger than 1.5 times the spacing are flagged. Irregular sampling can produce warnings. Exact repeated depths are flagged across the whole file.
+- For LAS 2.0, a unique finite STRT or STOP declaration with the same recognized unit as the depth index is compared with the actual first or last physical record, respectively. Missing boundary depths, ambiguous declarations and unknown/conflicting units are not compared. Disagreements are warnings with header and record line numbers, not automatically corrected.
 - Findings store up to five physical line numbers, using the start line for a wrapped record. Plotting uses the first five supported nonempty tracks and retains first, last and extreme points within contiguous depth pixel bins.
 - The split audit uses manifest IDs, without matching aliases from headers. Shared depth counts intersect sets of depths in metres rounded to integer millimetres. Unknown depth units or absent depth values yield null. Input depths must use comparable datums. A match is a review signal. It cannot establish identical observations or quantify model bias.
 - LAS 3.0, time-indexed logs, multiple data sections, multiline CSV fields and mixed-well rows are outside scope. The parser holds one or more inputs in memory.

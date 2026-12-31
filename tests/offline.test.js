@@ -64,6 +64,15 @@ test("single-file build, simulated DOM: demo, language, local files, export, siz
   const step=JSON.parse(await blob.text()).logs[0];
   assert.equal(step.stepSource,"median");
   assert.deepEqual(step.issues.map(i=>i.code),["STEP_UNIT_MISMATCH","DEPTH_GAP"]);
+  ids.lang.onclick();
+  await context.load([browserFile("clipped.las",Buffer.from("~V\nVERS. 2.0\nWRAP. NO\n~W\nSTRT.M 1000\nSTOP.M 1004\nSTEP.M 1\n~C\nDEPT.M\nGR.API\n~A\n1000 40\n1001 41\n1002 42\n1003 43"))]);
+  assert.match(ids.report.innerHTML,/STOP 声明与实测末深度不一致/);
+  assert.match(ids.report.innerHTML,/1004.*1003/);
+  ids.lang.onclick();
+  assert.match(ids.report.innerHTML,/STOP declaration differs from last recorded depth/);
+  ids.save.onclick();
+  const b=JSON.parse(await blob.text()).logs[0].issues[0];
+  assert.deepEqual([b.code,b.lines,b.declared,b.observed,b.recordLine],["STOP_DEPTH_MISMATCH",[6],1004,1003,15]);
   await context.load([{name:"unreadable.csv",size:1,arrayBuffer:async()=>{throw Error("read failed");},text:async()=>{throw Error("read failed");}}]);
   assert.match(ids.report.innerHTML,/READ_ERROR/);
   await context.load([{name:"big.csv",size:11*1024*1024}]);

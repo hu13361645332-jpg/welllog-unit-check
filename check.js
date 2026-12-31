@@ -57,7 +57,7 @@ const WellLog = (() => {
     const las = lines.find(s => s.trim() && !s.trim().startsWith("#"))?.trim().startsWith("~");
     const columns = [], rows = [];
     let pending=null;
-    let section = "", nullValue = -999.25, step = null, version = "", wrap = "", ascii = false;
+    let section = "", nullValue = -999.25, step = null, stepUnit = "", stepLine = null, version = "", wrap = "", ascii = false;
     for (let i=0; i<lines.length; i++) {
       const line = lines[i].trim();
       if (!line || line.startsWith("#")) continue;
@@ -87,16 +87,16 @@ const WellLog = (() => {
           continue;
         }
         if (section === "V" || section === "W") {
-          const m = line.split(":")[0].match(/^(\S+?)\s*\.\S*\s+(\S+)/);
+          const m = line.split(":")[0].match(/^(\S+?)\s*\.(\S*)\s+(\S+)/);
           if (m) {
             switch (m[1].toUpperCase()) {
-              case "WRAP": wrap = m[2].toUpperCase(); break;
-              case "VERS": version = m[2]; break;
+              case "WRAP": wrap = m[3].toUpperCase(); break;
+              case "VERS": version = m[3]; break;
               case "NULL":
-                nullValue = number(m[2]);
+                nullValue = number(m[3]);
                 if (nullValue === null) throw Error("LAS_NULL");
                 break;
-              case "STEP": step = number(m[2]); break;
+              case "STEP": step = number(m[3]); stepUnit = m[2]; stepLine = i+1; break;
             }
           }
           continue;
@@ -121,7 +121,7 @@ const WellLog = (() => {
     if (columns.some(c => !c.name) || new Set(columns.map(c=>c.name)).size !== columns.length)
       throw Error("COLUMN_NAMES");
     if (columns.filter(c=>c.kind==="DEPTH").length !== 1) throw Error("DEPTH_COLUMN");
-    return {columns, rows, nullValue, step, format:las?(Number(version)===1.2?"LAS 1.2":"LAS 2.0"):"CSV"};
+    return {columns, rows, nullValue, step, stepUnit, stepLine, format:las?(Number(version)===1.2?"LAS 1.2":"LAS 2.0"):"CSV"};
   }
   function median(a) {
     if (!a.length) return null;
@@ -130,7 +130,7 @@ const WellLog = (() => {
     return a.length % 2 ? a[i] : a[i-1]/2+a[i]/2;
   }
   function inspect(name, text, plot=false) {
-    const {columns, rows, nullValue, step, format} = parse(text);
+    const {columns, rows, nullValue, step, stepUnit, stepLine, format} = parse(text);
     const curves = columns.map(c=>({...c, missing:0, invalid:0, min:null, max:null}));
     const issues = [];
     const flag = (code,curve,count=1,lines=[]) => issues.push({code,curve,count,lines:lines.slice(0,5)});
@@ -169,14 +169,18 @@ const WellLog = (() => {
       if (i && n!==depths[i-1].n) deltas.push({delta:n-depths[i-1].n,line});
     }
     if (duplicates.length) flag("DUPLICATE_DEPTH",depth.name,duplicates.length,duplicates);
-    const typical = step ? Math.abs(step) : median(deltas.map(d=>Math.abs(d.delta)));
-    const sign = Math.sign(step || median(deltas.map(d=>Math.sign(d.delta))) || deltas[0]?.delta || 0);
+    const declaredStepUnit = column("DEPTH",stepUnit).unit;
+    const stepMismatch = stepLine !== null && declaredStepUnit && depth.unit && declaredStepUnit !== depth.unit;
+    if (stepMismatch) flag("STEP_UNIT_MISMATCH",depth.name,1,[stepLine]);
+    const usableStep = stepMismatch ? null : step;
+    const typical = usableStep ? Math.abs(usableStep) : median(deltas.map(d=>Math.abs(d.delta)));
+    const sign = Math.sign(usableStep || median(deltas.map(d=>Math.sign(d.delta))) || deltas[0]?.delta || 0);
     if (!deltas.length) flag("DEPTH_INSUFFICIENT",depth.name);
     const reversals = deltas.filter(d=>Math.sign(d.delta)!==sign).map(d=>d.line);
     const gaps = deltas.filter(d=>Math.sign(d.delta)===sign && Math.abs(d.delta)>1.5*typical).map(d=>d.line);
     if (reversals.length) flag("DEPTH_REVERSED",depth.name,reversals.length,reversals);
     if (gaps.length) flag("DEPTH_GAP",depth.name,gaps.length,gaps);
-    const result={name,format,rows:rows.length,nullValue,step:typical,stepSource:step?"LAS":"median",curves,issues};
+    const result={name,format,rows:rows.length,nullValue,step:typical,stepSource:usableStep?"LAS":"median",curves,issues};
     traces.set(result,{tracks,coordinates,lines:plot?rows.map(r=>r.line):[],sign});
     return result;
   }

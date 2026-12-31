@@ -54,6 +54,16 @@ test("single-file build, simulated DOM: demo, language, local files, export, siz
   assert.ok(mixed.errors.some(e=>e.name==="bad.csv"&&e.error==="INVALID_UTF8"));
   ids.lang.onclick();
   assert.match(ids.report.innerHTML,/重新导出为 UTF-8/);
+  await context.load([browserFile("step.las",Buffer.from("~V\nVERS. 2.0\nWRAP. NO\n~W\nSTEP.FT 0.5\n~C\nDEPT.M\nGR.API\n~A\n1000 40\n1000.1524 41\n1000.3048 42\n1000.6096 43\n1000.762 44"))]);
+  assert.match(ids.report.innerHTML,/STEP 单位与深度单位冲突/);
+  assert.match(ids.report.innerHTML,/观测中位数/);
+  ids.lang.onclick();
+  assert.match(ids.report.innerHTML,/STEP unit conflicts with depth unit/);
+  assert.match(ids.report.innerHTML,/observed median/);
+  ids.save.onclick();
+  const step=JSON.parse(await blob.text()).logs[0];
+  assert.equal(step.stepSource,"median");
+  assert.deepEqual(step.issues.map(i=>i.code),["STEP_UNIT_MISMATCH","DEPTH_GAP"]);
   await context.load([{name:"unreadable.csv",size:1,arrayBuffer:async()=>{throw Error("read failed");},text:async()=>{throw Error("read failed");}}]);
   assert.match(ids.report.innerHTML,/READ_ERROR/);
   await context.load([{name:"big.csv",size:11*1024*1024}]);

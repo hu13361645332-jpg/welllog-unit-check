@@ -11,7 +11,7 @@ const WellLog = (() => {
   // Multiply by factor to express in the reference unit, for comparison only.
   const units = {
     DEPTH: [["m", 1, "m meter meters metre metres"], ["ft", .3048, "ft f feet foot"]],
-    CNL: [["v/v", 1, "v/v fraction frac dec"], ["%", .01, "% percent pct pu p.u."]],
+    CNL: [["v/v", 1, "v/v vol/vol fraction frac dec"], ["%", .01, "% percent pct pu p.u."]],
     AC: [["us/m", 1, "us/m usec/m us/meter"], ["us/ft", 1/.3048, "us/ft usec/ft us/f"]],
     CAL: [["mm", 1, "mm"], ["in", 25.4, 'in inch inches "'], ["cm", 10, "cm"]]
   };

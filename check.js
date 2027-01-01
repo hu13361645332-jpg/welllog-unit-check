@@ -186,7 +186,9 @@ const WellLog = (() => {
     const declaredStepUnit = column("DEPTH",stepUnit).unit;
     const stepMismatch = stepLine !== null && declaredStepUnit && depth.unit && declaredStepUnit !== depth.unit;
     if (stepMismatch) flag("STEP_UNIT_MISMATCH",depth.name,1,[stepLine]);
-    const usableStep = stepMismatch ? null : step;
+    const stepUnverified = format === "LAS 2.0" && depth.unit && stepLine !== null && Number.isFinite(step) && step !== 0 && !declaredStepUnit;
+    if (stepUnverified) flag("STEP_UNIT_UNVERIFIED",depth.name,1,[stepLine]);
+    const usableStep = stepMismatch || stepUnverified ? null : step;
     const typical = usableStep ? Math.abs(usableStep) : median(deltas.map(d=>Math.abs(d.delta)));
     const sign = Math.sign(usableStep || median(deltas.map(d=>Math.sign(d.delta))) || deltas[0]?.delta || 0);
     if (!deltas.length) flag("DEPTH_INSUFFICIENT",depth.name);

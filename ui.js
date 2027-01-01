@@ -66,6 +66,7 @@ function render() {
     MISSING:tr("缺失值","Missing"),NON_NUMERIC:tr("非数字","Non-numeric"),
     UNIT_UNKNOWN:tr("单位缺失或未识别","Unit missing or unknown"),
     STEP_UNIT_MISMATCH:tr("STEP 单位与深度单位冲突，已采用观测中位数","STEP unit conflicts with depth unit; using observed median"),
+    STEP_UNIT_UNVERIFIED:tr("STEP 单位缺失或不可识别，已采用观测中位数","STEP unit missing or unrecognized; using observed median"),
     STRT_DEPTH_MISMATCH:tr("STRT 声明与实测首深度不一致","STRT declaration differs from first recorded depth"),
     STOP_DEPTH_MISMATCH:tr("STOP 声明与实测末深度不一致","STOP declaration differs from last recorded depth"),
     DUPLICATE_DEPTH:tr("重复深度","Duplicate depth"),DEPTH_GAP:tr("疑似深度缺口","Possible depth gap"),

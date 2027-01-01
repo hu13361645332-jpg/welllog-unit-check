@@ -71,6 +71,17 @@ for(const stamp of [null,release])test("single-file "+(stamp?"release":"source")
   assert.equal(step.stepSource,"median");
   assert.deepEqual(step.issues.map(i=>i.code),["STEP_UNIT_MISMATCH","DEPTH_GAP"]);
   ids.lang.onclick();
+  await context.load([browserFile("unknown-step.las",Buffer.from("~V\nVERS. 2.0\nWRAP. NO\n~W\nSTRT.M 1000\nSTOP.M 1000.762\nSTEP.CM 15.24\nNULL. -999.25\n~C\nDEPT.M\nGR.API\n~A\n1000 80\n1000.1524 81\n1000.3048 82\n1000.6096 83\n1000.762 84"))]);
+  assert.match(ids.report.innerHTML,/STEP 单位缺失或不可识别/);
+  assert.match(ids.report.innerHTML,/疑似深度缺口/);
+  ids.lang.onclick();
+  assert.match(ids.report.innerHTML,/STEP unit missing or unrecognized/);
+  assert.match(ids.report.innerHTML,/Possible depth gap/);
+  ids.save.onclick();
+  const unknown=JSON.parse(await blob.text()).logs[0];
+  assert.equal(unknown.stepSource,"median");
+  assert.deepEqual(unknown.issues.map(i=>[i.code,i.lines]),[["STEP_UNIT_UNVERIFIED",[7]],["DEPTH_GAP",[16]]]);
+  ids.lang.onclick();
   await context.load([browserFile("clipped.las",Buffer.from("~V\nVERS. 2.0\nWRAP. NO\n~W\nSTRT.M 1000\nSTOP.M 1004\nSTEP.M 1\n~C\nDEPT.M\nGR.API\n~A\n1000 40\n1001 41\n1002 42\n1003 43"))]);
   assert.match(ids.report.innerHTML,/STOP 声明与实测末深度不一致/);
   assert.match(ids.report.innerHTML,/1004.*1003/);

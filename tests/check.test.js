@@ -40,6 +40,25 @@ test("quoted headers, BOM and decimal exponents",()=>{
 });
 test("descending depth is valid",()=>assert.deepEqual(codes("MD[m]\n5\n4\n3\n2"),[]));
 test("reversal and duplicate are independent",()=>assert.deepEqual(codes("MD[m]\n1\n2\n3\n2\n4"),["DUPLICATE_DEPTH","DEPTH_REVERSED","DEPTH_GAP"]));
+test("CWLS neutron VOL/VOL is a fraction, not an unknown unit",()=>{
+  const las=unit=>({name:"fraction.las",text:"~V\nVERS. 2.0 :\nWRAP. NO :\n~W\nSTRT.M 635 :\nSTOP.M 634.875 :\nSTEP.M -0.125 :\nNULL. -999.25 :\n~C\nDEPT.M :\nNPHI."+unit+" :\n~A\n635 0.18\n634.875 0.18"});
+  const csv=(unit,value)=>({name:"reference.csv",text:"MD[m],CNL["+unit+"]\n635,"+value+"\n634.875,"+value});
+  const r=audit([las("VOL/VOL"),csv("%",18)]);
+  assert.deepEqual(r.errors,[]);
+  assert.deepEqual(r.logs.map(l=>l.issues),[[],[]]);
+  const c=r.logs[0].curves[1];
+  assert.deepEqual([c.rawUnit,c.unit,c.factor,c.min,c.max],["VOL/VOL","v/v",1,.18,.18]);
+  assert.equal(r.logs[1].curves[1].min,18);
+  assert.equal(r.conflicts.length,1);
+  assert.equal(r.conflicts[0].kind,"CNL");
+  assert.equal(r.conflicts[0].reference,"v/v");
+  assert.deepEqual(r.conflicts[0].members.map(m=>[m.curve,m.unit,m.factor]),[["NPHI","v/v",1],["CNL","%",.01]]);
+  assert.deepEqual(audit([las("VOL/VOL"),csv("v/v",.18)]).conflicts,[]);
+  const unknown=audit([las("VOL/WT"),csv("%",18)]);
+  assert.deepEqual(unknown.logs[0].issues.map(i=>i.code),["UNIT_UNKNOWN"]);
+  assert.equal(unknown.logs[0].curves[1].factor,null);
+  assert.deepEqual(unknown.conflicts,[]);
+});
 test("unknown units stay unknown",()=>{
   const r=one("DEPT[m],CAL,CNL[x]\n1,8,22\n2,9,20");
   assert.deepEqual(r.issues.map(i=>i.code),["UNIT_UNKNOWN","UNIT_UNKNOWN"]);

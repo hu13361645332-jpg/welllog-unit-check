@@ -151,6 +151,25 @@ test("LAS STEP with conflicting known units uses observed spacing and direction"
   assert.equal(alias.stepSource,"LAS");
   assert.deepEqual(alias.issues,[]);
 });
+test("LAS 2.0 unknown or absent STEP units cannot hide observed gaps",()=>{
+  const las=(step,depths=[1000,1000.1524,1000.3048,1000.6096,1000.762],unit="M",version="2.0")=>
+    ["~V","VERS. "+version,"WRAP. NO","~W","STRT."+unit+" "+depths[0],"STOP."+unit+" "+depths.at(-1),
+     "STEP."+step,"NULL. -999.25","~C","DEPT."+unit,"GR.API","~A",...depths.map((d,i)=>d+" "+(80+i))].join("\n");
+  for(const step of ["CM 15.24"," 15.24","CM -15.24"]){
+    const r=one(las(step));
+    assert.equal(r.stepSource,"median");
+    assert.ok(Math.abs(r.step-.1524)<1e-9);
+    assert.deepEqual(r.issues.map(i=>[i.code,i.lines]),[["STEP_UNIT_UNVERIFIED",[7]],["DEPTH_GAP",[16]]]);
+  }
+  const desc=one(las("CM 15.24",[1000.762,1000.6096,1000.3048,1000.1524,1000]));
+  assert.deepEqual(desc.issues.map(i=>[i.code,i.lines]),[["STEP_UNIT_UNVERIFIED",[7]],["DEPTH_GAP",[15]]]);
+  for(const step of ["CM 0"," 0","CM invalid"]){
+    const r=one(las(step)); assert.equal(r.stepSource,"median");
+    assert.deepEqual(r.issues.map(i=>i.code),["DEPTH_GAP"]);
+  }
+  assert.equal(one(las("CM 15.24",undefined,"X")).stepSource,"LAS");
+  assert.equal(one(las("CM 15.24",undefined,"M","1.2")).stepSource,"LAS");
+});
 test("LAS 2.0 boundary declarations are compared in physical file order",()=>{
   const las=(headers,values,wrap="NO",unit="M")=>"~V\nVERS. 2.0\nWRAP. "+wrap+"\n~W\n"+headers.join("\n")+"\n~C\nDEPT."+unit+"\nGR.API\n~A\n"+values.map(d=>d+(wrap==="YES"?"\n":" ")+"40").join("\n");
   const h=["STRT.M 1000","STOP.M 1004","STEP.M 1"];

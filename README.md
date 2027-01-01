@@ -32,7 +32,7 @@ MD[m],NPHI[v/v],DT[us/ft],CALI[in],GR[API]
 | Family | Accepted mnemonics | Examples of reference conversion |
 |---|---|---|
 | Depth | MD, DEPT, DEPTH | ft × 0.3048 → m |
-| Neutron | NPHI, CNL, NEUT | % × 0.01 → v/v |
+| Neutron | NPHI, CNL, NEUT | VOL/VOL = v/v; % × 0.01 → v/v |
 | Sonic slowness | DT, DTC, AC | µs/ft ÷ 0.3048 → µs/m |
 | Caliper | CALI, CAL, CALIPER | in × 25.4 → mm |
 

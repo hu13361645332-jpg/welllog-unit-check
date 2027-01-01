@@ -45,6 +45,21 @@ for(const stamp of [null,release])test("single-file "+(stamp?"release":"source")
   assert.equal(exported.logs[0].curves[1].min,19);
   assert.deepEqual(Object.keys(exported),["version","logs","errors","conflicts","split"]);
   assert.equal("v"+exported.version,release);
+  await context.load([
+    browserFile("fraction.las",Buffer.from("~V\nVERS. 2.0\nWRAP. NO\n~W\nSTEP.M -0.125\n~C\nDEPT.M\nNPHI.VOL/VOL\n~A\n635 0.18\n634.875 0.18")),
+    browserFile("percent.csv",Buffer.from("MD[m],CNL[%]\n635,18\n634.875,18"))
+  ]);
+  assert.match(ids.report.innerHTML,/1 unit differences/);
+  assert.match(ids.report.innerHTML,/VOL\/VOL/);
+  assert.match(ids.report.innerHTML,/× 0\.01 → v\/v/);
+  ids.lang.onclick();
+  assert.match(ids.report.innerHTML,/1 组单位差异/);
+  ids.lang.onclick();
+  ids.save.onclick();
+  const vol=JSON.parse(await blob.text());
+  assert.equal(vol.logs[0].curves[1].rawUnit,"VOL/VOL");
+  assert.equal(vol.logs[0].curves[1].min,.18);
+  assert.deepEqual(vol.conflicts[0].members.map(m=>m.factor),[1,.01]);
   const valid=browserFile("good.csv",Buffer.from("\uFEFFMD[m],自然伽马\n1000,12\n1000.5,13"));
   const bad=browserFile("bad.csv",Buffer.concat([Buffer.from("MD[m],"),Buffer.from([0xff]),Buffer.from("\n1000,12\n1000.5,13")]));
   const manifest=browserFile("fold.split.csv",Buffer.from("file,well_id,split\ngood.csv,SYNTH,train\nbad.csv,SYNTH,test"));

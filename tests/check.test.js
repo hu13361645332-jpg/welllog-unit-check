@@ -170,6 +170,41 @@ test("LAS 2.0 unknown or absent STEP units cannot hide observed gaps",()=>{
   assert.equal(one(las("CM 15.24",undefined,"X")).stepSource,"LAS");
   assert.equal(one(las("CM 15.24",undefined,"M","1.2")).stepSource,"LAS");
 });
+test("LAS 2.0 repeated shorter spacings contradict one oversized STEP",()=>{
+  const trace=[1000,1000.25,1000.5,1001,1001.25,1001.5];
+  const f=(steps,depths=trace,version="2.0")=>
+    ["~V","VERS. "+version,"WRAP. NO","~W","STRT.M "+depths[0],"STOP.M "+depths.at(-1),
+     ...steps,"NULL. -999.25","~C","DEPT.M","GR.API","~A",...depths.map((d,i)=>d+" "+(70+i))].join("\n");
+  const r=one(f(["STEP.M 1"]));
+  assert.equal(r.stepSource,"median");assert.equal(r.step,.25);
+  assert.deepEqual(r.issues,[{code:"STEP_SPACING_MISMATCH",curve:"DEPT",count:1,lines:[7],declared:1,observed:.25,unit:"m",support:4,intervals:5},
+    {code:"DEPTH_GAP",curve:"DEPT",count:1,lines:[16]}]);
+  const descending=one(f(["STEP.M -1"],[...trace].reverse()));
+  assert.equal(descending.stepSource,"median");
+  assert.equal(descending.issues[0].observed,-.25);
+  assert.deepEqual(descending.issues[1].lines,[16]);
+  const rounded=one(f(["STEP.M 1"],[1000,1000.2498,1000.5,1001,1001.2499,1001.5]));
+  assert.equal(rounded.stepSource,"median");
+  assert.ok(Math.abs(rounded.step-.25)<.002);
+  for(const [steps,depths,source] of [
+    [["STEP.M 1"],[1000,1001,1002,1003,1004,1005],"LAS"],
+    [["STEP.M .25"],trace,"LAS"],[["STEP.M 0"],trace,"median"],
+    [["STEP.M 1"],[1000,1000.25,1000.5,1000.75],"LAS"],
+    [["STEP.M 1"],[1000,1000.25,1000.5,1001,1001.25,1002.25],"LAS"],
+    [["STEP.M 1"],[1000,1000.25,1000.5,1000.25,1000.75,1001],"LAS"],
+    [["STEP.M 1"],[1000,1000.25,1000.25,1000.5,1001,1001.25,1001.5],"LAS"],
+    [["STEP.M 1"],[1000,1000.25,1000.5,"NA",1001,1001.25,1001.5],"LAS"],
+    [["STEP.M .25","STEP.M 1"],trace,"LAS"],[["STEP.M 1","STEP.M .25"],trace,"LAS"],
+    [["STEP.M 1","STEP.M 1"],trace,"LAS"],[["STEP.M","STEP.M 1"],trace,"LAS"]
+  ]){
+    const control=one(f(steps,depths));
+    assert.equal(control.stepSource,source);
+    assert.ok(!control.issues.some(x=>x.code==="STEP_SPACING_MISMATCH"));
+  }
+  assert.deepEqual(one(f(["STEP.M .25","STEP.M 1"])).issues,[]);
+  assert.deepEqual(one(f(["STEP.M 1","STEP.M .25"])).issues[0].lines,[17]);
+  assert.equal(one(f(["STEP.M 1"],trace,"1.2")).stepSource,"LAS");
+});
 test("LAS 2.0 boundary declarations are compared in physical file order",()=>{
   const las=(headers,values,wrap="NO",unit="M")=>"~V\nVERS. 2.0\nWRAP. "+wrap+"\n~W\n"+headers.join("\n")+"\n~C\nDEPT."+unit+"\nGR.API\n~A\n"+values.map(d=>d+(wrap==="YES"?"\n":" ")+"40").join("\n");
   const h=["STRT.M 1000","STOP.M 1004","STEP.M 1"];

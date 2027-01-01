@@ -82,6 +82,18 @@ for(const stamp of [null,release])test("single-file "+(stamp?"release":"source")
   assert.equal(unknown.stepSource,"median");
   assert.deepEqual(unknown.issues.map(i=>[i.code,i.lines]),[["STEP_UNIT_UNVERIFIED",[7]],["DEPTH_GAP",[16]]]);
   ids.lang.onclick();
+  await context.load([browserFile("oversized-step.las",Buffer.from("~V\nVERS. 2.0\nWRAP. NO\n~W\nSTRT.M 1000\nSTOP.M 1001.5\nSTEP.M 1\nNULL. -999.25\n~C\nDEPT.M\nGR.API\n~A\n1000 70\n1000.25 71\n1000.5 72\n1001 73\n1001.25 74\n1001.5 75"))]);
+  assert.match(ids.report.innerHTML,/STEP 声明步长明显大于重复观测间距/);
+  assert.match(ids.report.innerHTML,/支持间隔 4\/5/);
+  assert.match(ids.report.innerHTML,/疑似深度缺口/);
+  ids.lang.onclick();
+  assert.match(ids.report.innerHTML,/Declared STEP is much larger/);
+  assert.match(ids.report.innerHTML,/supporting intervals 4\/5/);
+  ids.save.onclick();
+  const oversized=JSON.parse(await blob.text()).logs[0];
+  assert.equal(oversized.step,.25);
+  assert.deepEqual(oversized.issues.map(i=>[i.code,i.lines]),[["STEP_SPACING_MISMATCH",[7]],["DEPTH_GAP",[16]]]);
+  ids.lang.onclick();
   await context.load([browserFile("clipped.las",Buffer.from("~V\nVERS. 2.0\nWRAP. NO\n~W\nSTRT.M 1000\nSTOP.M 1004\nSTEP.M 1\n~C\nDEPT.M\nGR.API\n~A\n1000 40\n1001 41\n1002 42\n1003 43"))]);
   assert.match(ids.report.innerHTML,/STOP 声明与实测末深度不一致/);
   assert.match(ids.report.innerHTML,/1004.*1003/);

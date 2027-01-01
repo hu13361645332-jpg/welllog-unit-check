@@ -275,3 +275,28 @@ test("LAS 2.0 boundary declarations are compared in physical file order",()=>{
   assert.deepEqual(boundary(one(las(h,[1000,1001,1002,1003],"NO","X"))),[]);
   assert.deepEqual(boundary(one(las(h,[1000,1001,1002,1003]).replace("VERS. 2.0","VERS. 1.2"))),[]);
 });
+
+test("LAS 2.0 recognized endpoint units must agree with the depth index",()=>{
+  const las=(headers,unit="M",values=[1000,1001,1002,1003],version="2.0",wrap="NO")=>
+    ["~V","VERS. "+version,"WRAP. "+wrap,"~W",...headers,"STEP."+unit+" 1","NULL. -999.25","~C","DEPT."+unit,"GR.API","~A",...values.map(d=>d+(wrap==="YES"?"\n":" ")+"75")].join("\n");
+  const both=one(las(["STRT.FT 1000","STOP.F 1003"]));
+  const start={code:"STRT_UNIT_MISMATCH",curve:"DEPT",count:1,lines:[5],declaredUnit:"FT",depthUnit:"M"};
+  const stop={code:"STOP_UNIT_MISMATCH",curve:"DEPT",count:1,lines:[6],declaredUnit:"F",depthUnit:"M"};
+  assert.deepEqual(both.issues,[start,stop]);
+  assert.equal(both.step,1);
+  assert.equal(both.curves[0].rawUnit,"M");
+  assert.deepEqual(one(las(["STRT.M 999","STOP.F 1003"])).issues,[
+    {code:"STRT_DEPTH_MISMATCH",curve:"DEPT",count:1,lines:[5],declared:999,observed:1000,unit:"m",recordLine:13},stop]);
+  assert.deepEqual(one(las(["STRT.FT 999","STOP.M 1004"])).issues,[
+    start,{code:"STOP_DEPTH_MISMATCH",curve:"DEPT",count:1,lines:[6],declared:1004,observed:1003,unit:"m",recordLine:16}]);
+  assert.deepEqual(one(las(["STRT.F 1000","STOP.FT 1003"],"FT")).issues,[]);
+  assert.deepEqual(one(las(["STRT.M 1000","STOP.M 1003"],"M",undefined,"2.0","YES")).issues,[]);
+  assert.deepEqual(one(las(["STRT.FT 1000","STOP.F 1003"],"M",undefined,"2.0","YES")).issues,[start,stop]);
+  const invalidBound=one(las(["STRT.FT 1000","STOP.F 1003"],"M",["NA",1001,1002,-999.25]));
+  const mismatches=r=>r.issues.filter(i=>/^(STRT|STOP)_UNIT_MISMATCH$/.test(i.code));
+  assert.deepEqual(mismatches(invalidBound),[start,stop]);
+  for(const headers of [["STRT.X 1000","STOP. 1003"],["STRT.FT -999.25","STOP.F bogus"],["STRT.FT 1000","STRT.M 1000","STOP.F 1003","STOP.F"],["STRT.FT","STOP.F 1e999"]])
+    assert.deepEqual(mismatches(one(las(headers))),[]);
+  assert.deepEqual(mismatches(one(las(["STRT.FT 1000","STOP.F 1003"],"M",undefined,"1.2"))),[]);
+  assert.deepEqual(mismatches(one(las(["STRT.FT 1000","STOP.F 1003"],"X"))),[]);
+});

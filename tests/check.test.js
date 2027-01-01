@@ -213,16 +213,48 @@ test("LAS 2.0 repeated shorter spacings contradict one oversized STEP",()=>{
     [["STEP.M 1"],[1000,1000.25,1000.5,1000.25,1000.75,1001],"LAS"],
     [["STEP.M 1"],[1000,1000.25,1000.25,1000.5,1001,1001.25,1001.5],"LAS"],
     [["STEP.M 1"],[1000,1000.25,1000.5,"NA",1001,1001.25,1001.5],"LAS"],
-    [["STEP.M .25","STEP.M 1"],trace,"LAS"],[["STEP.M 1","STEP.M .25"],trace,"LAS"],
+    [["STEP.M .25","STEP.M 1"],trace,"median"],[["STEP.M 1","STEP.M .25"],trace,"median"],
     [["STEP.M 1","STEP.M 1"],trace,"LAS"],[["STEP.M","STEP.M 1"],trace,"LAS"]
   ]){
     const control=one(f(steps,depths));
     assert.equal(control.stepSource,source);
     assert.ok(!control.issues.some(x=>x.code==="STEP_SPACING_MISMATCH"));
   }
-  assert.deepEqual(one(f(["STEP.M .25","STEP.M 1"])).issues,[]);
-  assert.deepEqual(one(f(["STEP.M 1","STEP.M .25"])).issues[0].lines,[17]);
+  const contradictory=one(f(["STEP.M .25","STEP.M 1"]));
+  assert.deepEqual(contradictory.issues,[{code:"STEP_DECLARATION_CONFLICT",curve:"DEPT",count:2,lines:[7,8]},
+    {code:"DEPTH_GAP",curve:"DEPT",count:1,lines:[17]}]);
+  assert.deepEqual(one(f(["STEP.M 1","STEP.M .25"])).issues,contradictory.issues);
   assert.equal(one(f(["STEP.M 1"],trace,"1.2")).stepSource,"LAS");
+});
+test("LAS 2.0 conflicting repeated STEP declarations ignore header order, not units",()=>{
+  const f=(steps,depths=[1000,1000.25,1000.50,1001,1001.25,1001.50],unit="M",version="2.0")=>
+    ["~V","VERS. "+version,"WRAP. NO","~W","STRT."+unit+" "+depths[0],"STOP."+unit+" "+depths.at(-1),
+    ...steps,"NULL. -999.25","~C","DEPT."+unit,"GR.API","~A",...depths.map(d=>d+" 70")].join("\n");
+  const codes=r=>r.issues.map(i=>i.code);
+  for(const [steps,depths,unit] of [
+    [["STEP.M .25","STEP.M 1"],undefined,"M"],[["STEP.M 1","STEP.M .25"],undefined,"M"],
+    [["STEP.M 0","STEP.M 1"],undefined,"M"],[["STEP.M -.25","STEP.M .25"],undefined,"M"],
+    [["STEP.M -.25","STEP.M 1"],[1001.5,1001.25,1001,1000.5,1000.25,1000],"M"],
+    [["STEP.F .25","STEP.FT 1"],undefined,"FT"],[["STEP.M .25","STEP.M 1","STEP.M .25"],undefined,"M"]
+  ]){
+    const r=one(f(steps,depths,unit));assert.equal(r.stepSource,"median");assert.equal(r.step,.25);
+    assert.deepEqual(codes(r),["STEP_DECLARATION_CONFLICT","DEPTH_GAP"]);
+    assert.equal(r.issues[0].count,steps.length);
+    assert.deepEqual(r.issues[0].lines,steps.map((_,i)=>7+i));
+    assert.deepEqual(r.issues[1].lines,[15+steps.length]);
+  }
+  const noSpacing=one(f(["STEP.M 1","STEP.M .25"],[1000]));
+  assert.equal(noSpacing.step,null);assert.deepEqual(codes(noSpacing),["STEP_DECLARATION_CONFLICT","DEPTH_INSUFFICIENT"]);
+  for(const [steps,unit,version] of [
+    [["STEP.M 1","STEP.M 1.0"],"M","2.0"],[["STEP.F .25","STEP.FT .25"],"FT","2.0"],
+    [["STEP.M invalid","STEP.M 1"],"M","2.0"],[["STEP.M","STEP.M 1"],"M","2.0"],
+    [["STEP.M -999.25","STEP.M 1"],"M","2.0"],[["STEP.FT .25","STEP.M 1"],"M","2.0"],
+    [["STEP.CM .25","STEP.M 1"],"M","2.0"],[["STEP.M .25","STEP.M 1"],"X","2.0"],
+    [["STEP.M .25","STEP.M 1"],"M","1.2"]
+  ]){
+    const r=one(f(steps,undefined,unit,version));assert.equal(r.stepSource,"LAS");
+    assert.ok(!codes(r).includes("STEP_DECLARATION_CONFLICT"));
+  }
 });
 test("LAS 2.0 boundary declarations are compared in physical file order",()=>{
   const las=(headers,values,wrap="NO",unit="M")=>"~V\nVERS. 2.0\nWRAP. "+wrap+"\n~W\n"+headers.join("\n")+"\n~C\nDEPT."+unit+"\nGR.API\n~A\n"+values.map(d=>d+(wrap==="YES"?"\n":" ")+"40").join("\n");

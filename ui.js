@@ -67,6 +67,7 @@ function render() {
     UNIT_UNKNOWN:tr("单位缺失或未识别","Unit missing or unknown"),
     STEP_UNIT_MISMATCH:tr("STEP 单位与深度单位冲突，已采用观测中位数","STEP unit conflicts with depth unit; using observed median"),
     STEP_UNIT_UNVERIFIED:tr("STEP 单位缺失或不可识别，已采用观测中位数","STEP unit missing or unrecognized; using observed median"),
+    STEP_DECLARATION_CONFLICT:tr("STEP 重复声明相互矛盾，采用可用的观测间距","Conflicting repeated STEP declarations; using observed spacing when available"),
     STEP_SPACING_MISMATCH:tr("STEP 声明步长明显大于重复观测间距，已采用观测中位数","Declared STEP is much larger than repeated observed spacing; using observed median"),
     STRT_DEPTH_MISMATCH:tr("STRT 声明与实测首深度不一致","STRT declaration differs from first recorded depth"),
     STOP_DEPTH_MISMATCH:tr("STOP 声明与实测末深度不一致","STOP declaration differs from last recorded depth"),

@@ -13,7 +13,7 @@ python docs/check-fixtures.py /path/to/lasio-0.34.tar.gz --mode replacement
 
 The script verifies the archive digest, reads regular files ending in .las and processes each separately. The default CLI mode writes original bytes to a single fixed temporary filename and invokes the actual CLI with `--strict`; exit 0 is accepted without findings, exit 1 is accepted with findings, and exit 2 is rejected. The legacy replacement mode decodes with UTF-8 replacement and calls the text parser directly; it is not an encoding acceptance test. Neither mode extracts archive paths or runs code from the archive. Third-party fixtures are excluded from this repository.
 
-Historical fixture run from v0.1.0 (not a new compatibility claim for v0.1.1):
+Historical fixture run from v0.1.0 (not a compatibility claim for later releases):
 
 | Original archive subset | Parsed | Examined |
 |---|---:|---:|
@@ -41,6 +41,10 @@ Reproduced against the frozen v0.1.1 commit `b3cff33` and the post-endpoint-fix 
 | Legacy replacement-text parsed (separate mode) | 78 | 78 |
 
 Both strict-byte runs report identical rejection counts: 17 NO_DATA, 10 LAS_VERSION_WRAP, 7 DEPTH_COLUMN, 6 COLUMN_NAMES, 5 LAS_CURVE and 5 ROW_WIDTH, excluding the 18 INVALID_UTF8. The standard examples accepted are all five LAS 1.2 and all three depth-indexed LAS 2.0 files, including those with findings. The time-indexed LAS 2.0 and the two LAS 3.0 examples remain outside scope. The endpoint change leaves acceptance counts unchanged but reports findings for 10 more files. These are diagnostic counts, not a measure of measurement accuracy or proof of full LAS conformance. The old 80/144 baseline used replacement decoding and older parser rules; it is not a strict-byte comparison.
+
+## v0.1.2 regression scope
+
+The v0.1.2 patch adds LAS 2.0 start/stop comparisons and checks for absent, unrecognized or substantially oversized STEP declarations. The synthetic regression suite covers these cases and controls, including bilingual offline reporting. The archive counts above are historical results for the named commits, not a new broad compatibility claim.
 
 ## Interpretation
 

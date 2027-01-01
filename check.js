@@ -279,7 +279,7 @@ const WellLog = (() => {
         split=checkSplit(manifests[0],logs);
       } catch(e) {errors.push({name:manifests[0].name,error:e.message});}
     }
-    return {version:"0.1.1",logs,errors,conflicts,split};
+    return {version:"0.1.2",logs,errors,conflicts,split};
   }
   return {audit,inspect,trace:log=>traces.get(log)};
 })();

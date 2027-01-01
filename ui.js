@@ -69,6 +69,8 @@ function render() {
     STEP_UNIT_UNVERIFIED:tr("STEP 单位缺失或不可识别，已采用观测中位数","STEP unit missing or unrecognized; using observed median"),
     STEP_DECLARATION_CONFLICT:tr("STEP 重复声明相互矛盾，采用可用的观测间距","Conflicting repeated STEP declarations; using observed spacing when available"),
     STEP_SPACING_MISMATCH:tr("STEP 声明步长明显大于重复观测间距，已采用观测中位数","Declared STEP is much larger than repeated observed spacing; using observed median"),
+    STRT_UNIT_MISMATCH:tr("STRT 单位与深度索引单位冲突","STRT unit conflicts with depth-index unit"),
+    STOP_UNIT_MISMATCH:tr("STOP 单位与深度索引单位冲突","STOP unit conflicts with depth-index unit"),
     STRT_DEPTH_MISMATCH:tr("STRT 声明与实测首深度不一致","STRT declaration differs from first recorded depth"),
     STOP_DEPTH_MISMATCH:tr("STOP 声明与实测末深度不一致","STOP declaration differs from last recorded depth"),
     DUPLICATE_DEPTH:tr("重复深度","Duplicate depth"),DEPTH_GAP:tr("疑似深度缺口","Possible depth gap"),
@@ -76,7 +78,7 @@ function render() {
   };
   for(const log of logs) {
     out+='<section class="panel"><div class="row head"><h2>'+esc(log.name)+'</h2><small>'+log.format+' · '+log.rows+tr(" 行 · 步长 "," rows · step ")+num(log.step)+'</small></div>';
-    for(const i of log.issues) out+='<div class="note warn">'+esc(i.curve)+" · "+labels[i.code]+(i.code==="STEP_SPACING_MISMATCH"?tr("；声明 ","; declared ")+num(i.declared)+" "+esc(i.unit)+tr("，观测中位数 ",", observed median ")+num(i.observed)+" "+esc(i.unit)+tr("，支持间隔 ",", supporting intervals ")+i.support+"/"+i.intervals:i.declared!=null?tr("；声明 ","; declared ")+i.declared+" "+esc(i.unit)+tr("，实测 ",", recorded ")+i.observed+" "+esc(i.unit)+tr("（数据行 "," (data line ")+i.recordLine+")":"")+(i.lines.length?" × "+i.count+tr("　行号 ","　Lines ")+i.lines.join(", ")+(i.count>5?" …":""):"")+'</div>';
+    for(const i of log.issues) out+='<div class="note warn">'+esc(i.curve)+" · "+labels[i.code]+(i.code==="STEP_SPACING_MISMATCH"?tr("；声明 ","; declared ")+num(i.declared)+" "+esc(i.unit)+tr("，观测中位数 ",", observed median ")+num(i.observed)+" "+esc(i.unit)+tr("，支持间隔 ",", supporting intervals ")+i.support+"/"+i.intervals:i.code==="STRT_UNIT_MISMATCH"||i.code==="STOP_UNIT_MISMATCH"?tr("；声明单位 ","; declared unit ")+esc(i.declaredUnit)+tr("，深度索引单位 ",", depth-index unit ")+esc(i.depthUnit):i.declared!=null?tr("；声明 ","; declared ")+i.declared+" "+esc(i.unit)+tr("，实测 ",", recorded ")+i.observed+" "+esc(i.unit)+tr("（数据行 "," (data line ")+i.recordLine+")":"")+(i.lines.length?" × "+i.count+tr("　行号 ","　Lines ")+i.lines.join(", ")+(i.count>5?" …":""):"")+'</div>';
     if (!log.issues.length) out+='<div class="note ok">'+tr("单文件检查未发现异常","No file-level findings")+'</div>';
     out+=table([tr("曲线","Curve"),tr("原单位","Raw unit"),tr("最小值","Min"),tr("最大值","Max"),tr("缺失","Missing"),tr("非数字","Invalid")],log.curves.map(c=>[c.name,c.rawUnit||"—",num(c.min),num(c.max),c.missing,c.invalid]))+'</section>';
   }

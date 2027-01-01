@@ -170,8 +170,16 @@ const WellLog = (() => {
       for (const [key,row] of [["STRT",rows[0]],["STOP",rows.at(-1)]]) {
         if (endpoints[key].length !== 1) continue;
         const {unit,value,line} = endpoints[key][0];
+        if (value === null || value === nullValue) continue;
+        const declaredUnit = column("DEPTH",unit).unit;
+        // A recognized conflicting header unit is a warning independent of
+        // the boundary sample. Do not convert or compare its numeric value.
+        if (declaredUnit && declaredUnit !== depth.unit) {
+          issues.push({code:key+"_UNIT_MISMATCH",curve:depth.name,count:1,lines:[line],declaredUnit:unit,depthUnit:depth.rawUnit});
+          continue;
+        }
         const observed = number(row.cells[0]);
-        if (value === null || value === nullValue || observed === null || observed === nullValue || column("DEPTH",unit).unit !== depth.unit) continue;
+        if (observed === null || observed === nullValue || declaredUnit !== depth.unit) continue;
         const tolerance = Math.max(1e-8,8*Number.EPSILON*Math.max(Math.abs(value),Math.abs(observed)));
         if (Math.abs(value-observed)>tolerance)
           issues.push({code:key+"_DEPTH_MISMATCH",curve:depth.name,count:1,lines:[line],declared:value,observed,unit:depth.unit,recordLine:row.line});

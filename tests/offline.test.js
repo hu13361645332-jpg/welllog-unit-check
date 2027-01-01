@@ -127,6 +127,17 @@ for(const stamp of [null,release])test("single-file "+(stamp?"release":"source")
   ids.save.onclick();
   const b=JSON.parse(await blob.text()).logs[0].issues[0];
   assert.deepEqual([b.code,b.lines,b.declared,b.observed,b.recordLine],["STOP_DEPTH_MISMATCH",[6],1004,1003,15]);
+  await context.load([browserFile("endpoint-unit.las",Buffer.from("~V\nVERS. 2.0\nWRAP. NO\n~W\nSTRT.FT 1000\nSTOP.F 1003\nSTEP.M 1\nNULL. -999.25\n~C\nDEPT.M\nGR.API\n~A\n1000 75\n1001 76\n1002 77\n1003 78"))]);
+  assert.match(ids.report.innerHTML,/STRT unit conflicts with depth-index unit.*declared unit FT.*depth-index unit M/);
+  assert.match(ids.report.innerHTML,/STOP unit conflicts with depth-index unit.*declared unit F.*depth-index unit M/);
+  ids.lang.onclick();
+  assert.match(ids.report.innerHTML,/STRT 单位与深度索引单位冲突.*声明单位 FT.*深度索引单位 M/);
+  assert.match(ids.report.innerHTML,/STOP 单位与深度索引单位冲突/);
+  ids.save.onclick();
+  const endpoints=JSON.parse(await blob.text()).logs[0].issues;
+  assert.deepEqual(endpoints.map(i=>[i.code,i.lines,i.declaredUnit,i.depthUnit]),[
+    ["STRT_UNIT_MISMATCH",[5],"FT","M"],["STOP_UNIT_MISMATCH",[6],"F","M"]]);
+  ids.lang.onclick();
   await context.load([{name:"unreadable.csv",size:1,arrayBuffer:async()=>{throw Error("read failed");},text:async()=>{throw Error("read failed");}}]);
   assert.match(ids.report.innerHTML,/READ_ERROR/);
   await context.load([{name:"big.csv",size:11*1024*1024}]);

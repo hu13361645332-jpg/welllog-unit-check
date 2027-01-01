@@ -57,7 +57,7 @@ const WellLog = (() => {
     const las = lines.find(s => s.trim() && !s.trim().startsWith("#"))?.trim().startsWith("~");
     const columns = [], rows = [];
     const endpoints = {STRT:[],STOP:[]};
-    let pending=null;
+    let pending=null, stepHeaderCount=0, stepSection=null;
     let section = "", nullValue = -999.25, step = null, stepUnit = "", stepLine = null, version = "", wrap = "", ascii = false;
     for (let i=0; i<lines.length; i++) {
       const line = lines[i].trim();
@@ -88,6 +88,7 @@ const WellLog = (() => {
           continue;
         }
         if (section === "V" || section === "W") {
+          if (/^STEP\s*\./i.test(line)) stepHeaderCount++;
           const m = line.split(":")[0].match(/^(\S+?)\s*\.(\S*)\s+(\S+)/);
           const endpoint = section === "W" && line.match(/^(STRT|STOP)\s*\./i)?.[1].toUpperCase();
           if (endpoint) endpoints[endpoint].push({unit:m?.[2] || "",value:m?number(m[3]):null,line:i+1});
@@ -99,7 +100,7 @@ const WellLog = (() => {
                 nullValue = number(m[3]);
                 if (nullValue === null) throw Error("LAS_NULL");
                 break;
-              case "STEP": step = number(m[3]); stepUnit = m[2]; stepLine = i+1; break;
+              case "STEP": step = number(m[3]); stepUnit = m[2]; stepLine = i+1; stepSection = section; break;
             }
           }
           continue;
@@ -124,7 +125,7 @@ const WellLog = (() => {
     if (columns.some(c => !c.name) || new Set(columns.map(c=>c.name)).size !== columns.length)
       throw Error("COLUMN_NAMES");
     if (columns.filter(c=>c.kind==="DEPTH").length !== 1) throw Error("DEPTH_COLUMN");
-    return {columns, rows, nullValue, step, stepUnit, stepLine, endpoints, format:las?(Number(version)===1.2?"LAS 1.2":"LAS 2.0"):"CSV"};
+    return {columns, rows, nullValue, step, stepUnit, stepLine, stepHeaderCount, stepSection, endpoints, format:las?(Number(version)===1.2?"LAS 1.2":"LAS 2.0"):"CSV"};
   }
   function median(a) {
     if (!a.length) return null;
@@ -133,7 +134,7 @@ const WellLog = (() => {
     return a.length % 2 ? a[i] : a[i-1]/2+a[i]/2;
   }
   function inspect(name, text, plot=false) {
-    const {columns, rows, nullValue, step, stepUnit, stepLine, endpoints, format} = parse(text);
+    const {columns, rows, nullValue, step, stepUnit, stepLine, stepHeaderCount, stepSection, endpoints, format} = parse(text);
     const curves = columns.map(c=>({...c, missing:0, invalid:0, min:null, max:null}));
     const issues = [];
     const flag = (code,curve,count=1,lines=[]) => issues.push({code,curve,count,lines:lines.slice(0,5)});
@@ -188,7 +189,24 @@ const WellLog = (() => {
     if (stepMismatch) flag("STEP_UNIT_MISMATCH",depth.name,1,[stepLine]);
     const stepUnverified = format === "LAS 2.0" && depth.unit && stepLine !== null && Number.isFinite(step) && step !== 0 && !declaredStepUnit;
     if (stepUnverified) flag("STEP_UNIT_UNVERIFIED",depth.name,1,[stepLine]);
-    const usableStep = stepMismatch || stepUnverified ? null : step;
+    let usableStep = stepMismatch || stepUnverified ? null : step;
+    // Conservative disagreement check: a single known, nonzero declaration,
+    // complete monotone depths, and a repeated tight cohort of shorter deltas.
+    // Do not claim missing rows, or infer spacing from ambiguous data.
+    if (format==="LAS 2.0" && stepHeaderCount===1 && stepSection==="W" && depth.unit && declaredStepUnit===depth.unit &&
+        usableStep && depths.length===rows.length && !duplicates.length && deltas.length>=4 &&
+        deltas.every(d=>Math.sign(d.delta)===Math.sign(usableStep))) {
+      const observed=median(deltas.map(d=>Math.abs(d.delta)));
+      if (Number.isFinite(observed) && observed>0 && Math.abs(usableStep)>1.5*observed) {
+        const tolerance=Math.max(1e-8,0.01*observed);
+        const support=deltas.filter(d=>Math.abs(Math.abs(d.delta)-observed)<=tolerance).length;
+        if (support>=4 && support/deltas.length>=0.8) {
+          issues.push({code:"STEP_SPACING_MISMATCH",curve:depth.name,count:1,lines:[stepLine],
+            declared:usableStep,observed:Math.sign(usableStep)*observed,unit:depth.unit,support,intervals:deltas.length});
+          usableStep=null;
+        }
+      }
+    }
     const typical = usableStep ? Math.abs(usableStep) : median(deltas.map(d=>Math.abs(d.delta)));
     const sign = Math.sign(usableStep || median(deltas.map(d=>Math.sign(d.delta))) || deltas[0]?.delta || 0);
     if (!deltas.length) flag("DEPTH_INSUFFICIENT",depth.name);

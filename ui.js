@@ -66,6 +66,7 @@ function render() {
     MISSING:tr("缺失值","Missing"),NON_NUMERIC:tr("非数字","Non-numeric"),
     UNIT_UNKNOWN:tr("单位缺失或未识别","Unit missing or unknown"),
     STEP_UNIT_MISMATCH:tr("STEP 单位与深度单位冲突，已采用观测中位数","STEP unit conflicts with depth unit; using observed median"),
+    STEP_VALUE_UNVERIFIED:tr("STEP 数值缺失或无效，采用可用的观测间距","STEP value missing or invalid; using observed spacing when available"),
     STEP_UNIT_UNVERIFIED:tr("STEP 单位缺失或不可识别，已采用观测中位数","STEP unit missing or unrecognized; using observed median"),
     STEP_DECLARATION_CONFLICT:tr("STEP 重复声明相互矛盾，采用可用的观测间距","Conflicting repeated STEP declarations; using observed spacing when available"),
     STEP_DIRECTION_MISMATCH:tr("STEP 声明方向与单调观测深度相反，已采用观测方向及间距","Declared STEP direction contradicts monotone depths; using observed direction and spacing"),

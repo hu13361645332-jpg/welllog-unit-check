@@ -300,3 +300,31 @@ test("LAS 2.0 recognized endpoint units must agree with the depth index",()=>{
   assert.deepEqual(mismatches(one(las(["STRT.FT 1000","STOP.F 1003"],"M",undefined,"1.2"))),[]);
   assert.deepEqual(mismatches(one(las(["STRT.FT 1000","STOP.F 1003"],"X"))),[]);
 });
+
+test("LAS 2.0 a contradicted STEP sign does not hide gaps in strictly monotone depths",()=>{
+  const trace=[1006,1005,1004,1002,1001,1000];
+  const f=(steps,depths=trace,version="2.0",unit="M",wrap="NO")=>
+    ["~V","VERS. "+version,"WRAP. "+wrap,"~W","STRT."+unit+" "+depths[0],"STOP."+unit+" "+depths.at(-1),
+      ...steps,"NULL. -999.25","~C","DEPT."+unit,"GR.API","~A",...depths.map(d=>d+(wrap==="YES"?"\n":" ")+"75")].join("\n");
+  const warning=(declaredDirection,observedDirection)=>({code:"STEP_DIRECTION_MISMATCH",curve:"DEPT",count:1,lines:[7],declaredDirection,observedDirection});
+  const gap={code:"DEPTH_GAP",curve:"DEPT",count:1,lines:[16]};
+  const descending=one(f(["STEP.M 1"]));assert.equal(descending.step,1);assert.equal(descending.stepSource,"median");
+  assert.deepEqual(descending.issues,[warning("increasing","decreasing"),gap]);
+  assert.deepEqual(one(f(["STEP.M -1"],[...trace].reverse())).issues,[warning("decreasing","increasing"),gap]);
+  assert.deepEqual(one(f(["STEP.M 1"],[1005,1004,1003,1002,1001,1000])).issues,[warning("increasing","decreasing")]);
+  assert.deepEqual(one(f(["STEP.F 1"],trace,"2.0","FT")).issues,descending.issues);
+  assert.deepEqual(one(f(["STEP.M 1"],trace,"2.0","M","YES")).issues,[warning("increasing","decreasing"),{...gap,lines:[19]}]);
+  for(const step of ["STEP.M -1","STEP.M 0"])assert.deepEqual(one(f([step])).issues,[gap]);
+  assert.deepEqual(one(f(["STEP.M 1"],[1000,1001,1002,1001.5,1003,1004])).issues,[{code:"DEPTH_REVERSED",curve:"DEPT",count:1,lines:[16]}]);
+  for(const r of [
+    one(f(["STEP.M 1"],trace.slice(0,4))),
+    one(f(["STEP.M 1"],[1006,1005,1005,1004,1002,1001,1000])),
+    one(f(["STEP.M 1"],[1006,1005,1004,"NA",1002,1001,1000])),
+    one(f(["STEP.M 1"],[1006,1005,1004,"bad",1002,1001,1000])),
+    one(f(["STEP.M 1","STEP.M 1"],trace)),
+    one(f(["STEP.M -1","STEP.M 1"],trace)),
+    one(f(["STEP.M -999.25"],[...trace].reverse())),
+    one(f(["STEP.X 1"],trace)),one(f(["STEP.F 1"],trace)),
+    one(f(["STEP.M 1"],trace,"2.0","X")),one(f(["STEP.M 1"],trace,"1.2"))
+  ])assert.ok(!r.issues.some(i=>i.code==="STEP_DIRECTION_MISMATCH"));
+});

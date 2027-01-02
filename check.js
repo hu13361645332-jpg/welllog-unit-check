@@ -205,6 +205,16 @@ const WellLog = (() => {
       new Set(stepHeaders.map(h=>h.value)).size>1;
     if (stepConflict) flag("STEP_DECLARATION_CONFLICT",depth.name,stepHeaders.length,stepHeaders.map(h=>h.line));
     let usableStep = stepMismatch || stepUnverified || stepConflict ? null : step;
+    // A single valid STEP sign contradicted by every interval of a complete,
+    // strictly monotone trace is a header conflict, not per-record reversals.
+    if (format==="LAS 2.0" && stepHeaders.length===1 && stepSection==="W" && depth.unit && declaredStepUnit===depth.unit &&
+        Number.isFinite(usableStep) && usableStep!==0 && usableStep!==nullValue &&
+        depths.length===rows.length && !duplicates.length && deltas.length>=4 &&
+        deltas.every(d=>Number.isFinite(d.delta) && Math.sign(d.delta)===-Math.sign(usableStep))) {
+      issues.push({code:"STEP_DIRECTION_MISMATCH",curve:depth.name,count:1,lines:[stepLine],
+        declaredDirection:usableStep>0?"increasing":"decreasing",observedDirection:usableStep>0?"decreasing":"increasing"});
+      usableStep=null;
+    }
     // Conservative disagreement check: a single known, nonzero declaration,
     // complete monotone depths, and a repeated tight cohort of shorter deltas.
     // Do not claim missing rows, or infer spacing from ambiguous data.

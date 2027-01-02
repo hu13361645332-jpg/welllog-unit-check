@@ -138,6 +138,21 @@ for(const stamp of [null,release])test("single-file "+(stamp?"release":"source")
   assert.deepEqual(endpoints.map(i=>[i.code,i.lines,i.declaredUnit,i.depthUnit]),[
     ["STRT_UNIT_MISMATCH",[5],"FT","M"],["STOP_UNIT_MISMATCH",[6],"F","M"]]);
   ids.lang.onclick();
+  await context.load([browserFile("step-direction.las",Buffer.from("~V\nVERS. 2.0\nWRAP. NO\n~W\nSTRT.M 1006\nSTOP.M 1000\nSTEP.M 1\nNULL. -999.25\n~C\nDEPT.M\nGR.API\n~A\n1006 75\n1005 76\n1004 77\n1002 78\n1001 79\n1000 80"))]);
+  assert.match(ids.report.innerHTML,/Declared STEP direction contradicts monotone depths.*declared direction increasing.*observed direction decreasing/);
+  assert.match(ids.report.innerHTML,/Possible depth gap/);
+  assert.doesNotMatch(ids.report.innerHTML,/Depth reversal/);
+  ids.lang.onclick();
+  assert.match(ids.report.innerHTML,/STEP 声明方向与单调观测深度相反.*声明方向 递增.*观测方向 递减/);
+  assert.match(ids.report.innerHTML,/疑似深度缺口/);
+  assert.doesNotMatch(ids.report.innerHTML,/深度方向反转/);
+  ids.save.onclick();
+  const direction=JSON.parse(await blob.text()).logs[0];
+  assert.equal(direction.stepSource,"median");assert.equal(direction.step,1);
+  assert.deepEqual(direction.issues.map(i=>[i.code,i.lines]),[["STEP_DIRECTION_MISMATCH",[7]],["DEPTH_GAP",[16]]]);
+  assert.equal(direction.issues[0].declaredDirection,"increasing");
+  assert.equal(direction.issues[0].observedDirection,"decreasing");
+  ids.lang.onclick();
   await context.load([{name:"unreadable.csv",size:1,arrayBuffer:async()=>{throw Error("read failed");},text:async()=>{throw Error("read failed");}}]);
   assert.match(ids.report.innerHTML,/READ_ERROR/);
   await context.load([{name:"big.csv",size:11*1024*1024}]);

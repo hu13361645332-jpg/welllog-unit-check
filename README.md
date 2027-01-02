@@ -12,6 +12,10 @@ Open the downloaded HTML directly in a current browser, or open **index.html** a
 
 *The blank intervals in the synthetic well are deliberate. The plot leaves missing values and large depth jumps open.*
 
+## Latest offline release: v0.1.3
+
+Recognizes neutron porosity `VOL/VOL` as a fraction and adds LAS 2.0 warnings for contradictory repeated STEP headers, start/stop unit conflicts, and a STEP direction opposite to a complete monotone depth trace. In those STEP conflict cases, observed spacing and direction are used when available. Findings do not prove records were lost, and input data is never rewritten. See the [validation scope](docs/validation.md).
+
 ## Try it in two minutes
 
 1. In **Two wells**, compare NPHI with CNL, DT with AC and CALI with CAL. Review the three unit differences. The values remain in their original units.

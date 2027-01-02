@@ -4,7 +4,7 @@ const WellLog = (() => {
   const traces = new WeakMap();
   const aliases = {
     DEPTH: ["DEPT", "DEPTH", "MD"],
-    CNL: ["CNL", "NPHI", "NEUT"],
+    CNL: ["CNL", "NPHI", "NEUT", "NPH"],
     AC: ["AC", "DT", "DTC"],
     CAL: ["CAL", "CALI", "CALIPER"]
   };

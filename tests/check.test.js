@@ -206,10 +206,11 @@ test("LAS 2.0 unknown or absent STEP units cannot hide observed gaps",()=>{
   }
   const desc=one(las("CM 15.24",[1000.762,1000.6096,1000.3048,1000.1524,1000]));
   assert.deepEqual(desc.issues.map(i=>[i.code,i.lines]),[["STEP_UNIT_UNVERIFIED",[7]],["DEPTH_GAP",[15]]]);
-  for(const step of ["CM 0"," 0","CM invalid"]){
+  for(const step of ["CM 0"," 0"]){
     const r=one(las(step)); assert.equal(r.stepSource,"median");
     assert.deepEqual(r.issues.map(i=>i.code),["DEPTH_GAP"]);
   }
+  assert.deepEqual(one(las("CM invalid")).issues.map(i=>[i.code,i.lines]),[["STEP_VALUE_UNVERIFIED",[7]],["DEPTH_GAP",[16]]]);
   assert.equal(one(las("CM 15.24",undefined,"X")).stepSource,"LAS");
   assert.equal(one(las("CM 15.24",undefined,"M","1.2")).stepSource,"LAS");
 });
@@ -351,4 +352,23 @@ test("LAS 2.0 a contradicted STEP sign does not hide gaps in strictly monotone d
     one(f(["STEP.X 1"],trace)),one(f(["STEP.F 1"],trace)),
     one(f(["STEP.M 1"],trace,"2.0","X")),one(f(["STEP.M 1"],trace,"1.2"))
   ])assert.ok(!r.issues.some(i=>i.code==="STEP_DIRECTION_MISMATCH"));
+});
+
+
+test("LAS 2.0 reports an explicitly invalid sole well-header STEP without losing the fallback",()=>{
+  const f=(headers,values=[1000,1001,1002,1004,1005,1006],version="2.0",wrap="NO")=>
+    ["~V","VERS. "+version+" :","WRAP. "+wrap+" :","~W","STRT.M "+values[0]+" :","STOP.M "+values.at(-1)+" :",...headers,
+      "NULL. -999.25 :","~C","DEPT.M :","GR.API :","~A",...values.map((d,i)=>d+(wrap==="YES"?"\n":" ")+(70+i))].join("\n");
+  const warning={code:"STEP_VALUE_UNVERIFIED",curve:"DEPT",count:1,lines:[7]};
+  const gap={code:"DEPTH_GAP",curve:"DEPT",count:1,lines:[16]};
+  for(const step of ["STEP.M invalid :","STEP.M :","STEP.M","STEP.M 1e999 :","STEP.M NaN :","STEP.M Infinity :"]){
+    const r=one(f([step]));
+    assert.equal(r.step,1);assert.equal(r.stepSource,"median");
+    assert.deepEqual(r.issues,[warning,gap]);
+  }
+  assert.deepEqual(one(f(["STEP.M :"],[1000])).issues,[warning,{code:"DEPTH_INSUFFICIENT",curve:"DEPT",count:1,lines:[]}]);
+  assert.deepEqual(one(f(["STEP.M invalid :"],undefined,"2.0","YES")).issues,[warning,{...gap,lines:[19]}]);
+  assert.deepEqual(one(f(["STEP.M invalid :"],[1006,1005,1004,1002,1001,1000])).issues,[warning,gap]);
+  for(const r of [one(f(["STEP.M 0 :"])),one(f(["STEP.M 1 :"])),one(f([])),one(f(["STEP.M invalid :"],undefined,"1.2")),one(f(["STEP.M invalid :","STEP.M 1 :"])),one(f(["STEP.X 1 :"]))])
+    assert.ok(!r.issues.some(i=>i.code==="STEP_VALUE_UNVERIFIED"));
 });

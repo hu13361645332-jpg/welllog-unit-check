@@ -193,6 +193,10 @@ const WellLog = (() => {
       if (i && n!==depths[i-1].n) deltas.push({delta:n-depths[i-1].n,line});
     }
     if (duplicates.length) flag("DUPLICATE_DEPTH",depth.name,duplicates.length,duplicates);
+    // An explicitly present but invalid sole LAS 2.0 well-header STEP
+    // is not a usable numeric declaration. Report it instead of silently falling back.
+    if (format==="LAS 2.0" && stepHeaders.length===1 && stepHeaders[0].section==="W" && stepHeaders[0].value===null)
+      flag("STEP_VALUE_UNVERIFIED",depth.name,1,[stepHeaders[0].line]);
     const declaredStepUnit = column("DEPTH",stepUnit).unit;
     const stepMismatch = stepLine !== null && declaredStepUnit && depth.unit && declaredStepUnit !== depth.unit;
     if (stepMismatch) flag("STEP_UNIT_MISMATCH",depth.name,1,[stepLine]);

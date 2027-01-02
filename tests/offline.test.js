@@ -106,6 +106,18 @@ for(const stamp of [null,release])test("single-file "+(stamp?"release":"source")
   assert.equal(step.stepSource,"median");
   assert.deepEqual(step.issues.map(i=>i.code),["STEP_UNIT_MISMATCH","DEPTH_GAP"]);
   ids.lang.onclick();
+  await context.load([browserFile("invalid-step.las",Buffer.from("~V\nVERS. 2.0 :\nWRAP. NO :\n~W\nSTRT.M 1000 :\nSTOP.M 1006 :\nSTEP.M invalid :\nNULL. -999.25 :\n~C\nDEPT.M :\nGR.API :\n~A\n1000 70\n1001 71\n1002 72\n1004 73\n1005 74\n1006 75"))]);
+  assert.match(ids.report.innerHTML,/STEP 数值缺失或无效/);
+  assert.match(ids.report.innerHTML,/疑似深度缺口/);
+  ids.lang.onclick();
+  assert.match(ids.report.innerHTML,/STEP value missing or invalid/);
+  assert.match(ids.report.innerHTML,/Possible depth gap/);
+  ids.save.onclick();
+  const invalidStep=JSON.parse(await blob.text()).logs[0];
+  assert.equal(invalidStep.step,1);
+  assert.equal(invalidStep.stepSource,"median");
+  assert.deepEqual(invalidStep.issues.map(i=>[i.code,i.lines]),[["STEP_VALUE_UNVERIFIED",[7]],["DEPTH_GAP",[16]]]);
+  ids.lang.onclick();
   await context.load([browserFile("unknown-step.las",Buffer.from("~V\nVERS. 2.0\nWRAP. NO\n~W\nSTRT.M 1000\nSTOP.M 1000.762\nSTEP.CM 15.24\nNULL. -999.25\n~C\nDEPT.M\nGR.API\n~A\n1000 80\n1000.1524 81\n1000.3048 82\n1000.6096 83\n1000.762 84"))]);
   assert.match(ids.report.innerHTML,/STEP 单位缺失或不可识别/);
   assert.match(ids.report.innerHTML,/疑似深度缺口/);

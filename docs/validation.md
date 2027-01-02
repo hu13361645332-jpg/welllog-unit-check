@@ -46,6 +46,10 @@ Both strict-byte runs report identical rejection counts: 17 NO_DATA, 10 LAS_VERS
 
 The v0.1.2 patch adds LAS 2.0 start/stop comparisons and checks for absent or unrecognized STEP units and substantially oversized STEP declarations. The synthetic regression suite covers these cases and controls, including bilingual offline reporting. The archive counts above are historical results for the named commits, not a new broad compatibility claim.
 
+## v0.1.3 regression scope
+
+This patch adds the exact neutron-porosity `VOL/VOL` alias, contradictory repeated LAS 2.0 STEP headers, recognized STRT/STOP unit conflicts, and a conservative STEP sign-disagreement warning for complete monotone traces. The four changes have synthetic positive and negative controls, including CLI and both offline UI languages. The existing 144-file archive outcomes above refer only to the named historical commits; they do not establish full LAS compatibility or measurement accuracy for this release.
+
 ## Interpretation
 
 - Use the header scaling factors only after establishing that two curves measure the same quantity on a compatible basis. PU is interpreted as percentage points. No imputation or unit rewriting is performed.

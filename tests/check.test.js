@@ -59,6 +59,30 @@ test("CWLS neutron VOL/VOL is a fraction, not an unknown unit",()=>{
   assert.equal(unknown.logs[0].curves[1].factor,null);
   assert.deepEqual(unknown.conflicts,[]);
 });
+test("NPH neutron mnemonic uses the same explicit units and preserves raw values",()=>{
+  const las=unit=>({name:"nph.las",text:"~V\nVERS. 2.0 :\nWRAP. NO :\n~W\nSTRT.M 1000 :\nSTOP.M 1002 :\nSTEP.M 1 :\nNULL. -999.25 :\n~C\nDEPT.M :\nNPH."+unit+" : NEUTRON POROSITY\n~A\n1000 0.18\n1001 0.18\n1002 0.18"});
+  const csv=(name,unit,value)=>({name:"ref.csv",text:"MD[m],"+name+"["+unit+"]\n1000,"+value+"\n1001,"+value+"\n1002,"+value});
+  for(const unit of ["V/V","VOL/VOL"]){
+    for(const alias of ["CNL","NPHI","NEUT"]){
+      const r=audit([las(unit),csv(alias,"%",18)]);
+      assert.deepEqual(r.errors,[]);
+      assert.deepEqual(r.logs.map(l=>l.issues),[[],[]]);
+      const c=r.logs[0].curves[1];
+      assert.deepEqual([c.name,c.rawUnit,c.unit,c.factor,c.min,c.max],["NPH",unit,"v/v",1,.18,.18]);
+      assert.equal(r.logs[1].curves[1].min,18);
+      assert.equal(r.conflicts.length,1);
+      assert.equal(r.conflicts[0].kind,"CNL");
+      assert.deepEqual(r.conflicts[0].members.map(m=>[m.curve,m.unit,m.factor]),[["NPH","v/v",1],[alias,"%",.01]]);
+      assert.deepEqual(audit([las(unit),csv(alias,"v/v",.18)]).conflicts,[]);
+    }
+  }
+  const unknown=audit([las("VOL/VO"),csv("CNL","%",18)]);
+  assert.deepEqual(unknown.logs[0].issues.map(i=>i.code),["UNIT_UNKNOWN"]);
+  assert.equal(unknown.logs[0].curves[1].rawUnit,"VOL/VO");
+  assert.equal(unknown.logs[0].curves[1].factor,null);
+  assert.deepEqual(unknown.conflicts,[]);
+  assert.equal(audit([csv("NPH","v/v",.18)]).logs[0].curves[1].kind,"CNL");
+});
 test("unknown units stay unknown",()=>{
   const r=one("DEPT[m],CAL,CNL[x]\n1,8,22\n2,9,20");
   assert.deepEqual(r.issues.map(i=>i.code),["UNIT_UNKNOWN","UNIT_UNKNOWN"]);
